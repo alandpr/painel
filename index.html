@@ -1101,44 +1101,71 @@ async function deleteCurrentFile() {
    + backup automático do index.html da raiz
    ============================================================ */
 
-function backupTimestamp() {
-  const d = new Date();
-  const pad = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}h${pad(d.getMinutes())}`;
-}
-
-/** Antes de sobrescrever o index.html da raiz, salva a versão atual em backup/ */
+/** Antes de sobrescrever o index.html da raiz:
+ *  1) apaga backups antigos da pasta backup/
+ *  2) salva só a versão atual como backup/index-anterior.html
+ */
 async function backupCurrentIndexIfNeeded(targetPath) {
-  // só faz backup do index.html na raiz do repositório
   if (targetPath !== 'index.html') return;
 
   const { owner, name } = state.currentRepo;
 
   try {
-    // busca o conteúdo atual (raw)
+    // 1) lê o index.html atual
     const resp = await gh(`/repos/${owner}/${name}/contents/index.html`, {
       headers: { 'Accept': 'application/vnd.github.raw+json' }
     });
 
-    if (resp.status === 404) {
-      // ainda não existe → nada para backup
-      return;
-    }
+    if (resp.status === 404) return; // ainda não existe
     if (!resp.ok) {
-      console.warn('[backup] não conseguiu ler index.html atual:', resp.status);
+      console.warn('[backup] não conseguiu ler index.html:', resp.status);
       return;
     }
 
     const currentContent = await resp.text();
     if (!currentContent || !currentContent.trim()) return;
 
-    const backupPath = `backup/index-${backupTimestamp()}.html`;
+    // 2) lista a pasta backup/ e apaga arquivos antigos
+    try {
+      const listResp = await gh(`/repos/${owner}/${name}/contents/backup`);
+      if (listResp.status === 200) {
+        const items = await listResp.json();
+        const files = Array.isArray(items) ? items : [items];
+        for (const file of files) {
+          if (file.type !== 'file') continue;
+          // apaga qualquer arquivo de backup antigo
+          await gh(`/repos/${owner}/${name}/contents/${file.path}`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: `Limpa backup antigo · Deploy Panel`,
+              sha: file.sha
+            })
+          }).catch(() => {}); // ignora falha individual
+        }
+      }
+    } catch (_) {
+      // pasta ainda não existe → ok
+    }
 
-    // grava o backup (sem chamar putFile de novo para evitar loop)
+    // 3) grava só o backup mais recente (nome fixo)
+    const backupPath = 'backup/index-anterior.html';
+
+    // precisa do sha se o arquivo já existir (caso a limpeza tenha falhado)
+    let existingSha = null;
+    try {
+      const check = await gh(`/repos/${owner}/${name}/contents/${backupPath}`);
+      if (check.status === 200) {
+        const data = await check.json();
+        existingSha = data.sha;
+      }
+    } catch (_) {}
+
     const body = {
       message: `Backup automático antes de atualizar index.html · Deploy Panel`,
       content: btoa(unescape(encodeURIComponent(currentContent)))
     };
+    if (existingSha) body.sha = existingSha;
 
     const putResp = await gh(`/repos/${owner}/${name}/contents/${backupPath}`, {
       method: 'PUT',
@@ -1148,15 +1175,13 @@ async function backupCurrentIndexIfNeeded(targetPath) {
 
     if (putResp.status !== 200 && putResp.status !== 201) {
       const err = await putResp.json().catch(() => ({}));
-      console.warn('[backup] falhou ao salvar:', err.message || putResp.status);
-      // não interrompe o upload principal — só avisa
+      console.warn('[backup] falhou:', err.message || putResp.status);
       toast('Aviso: não consegui fazer o backup automático', 'err');
     } else {
       console.log('[backup] salvo em', backupPath);
     }
   } catch (err) {
     console.warn('[backup] erro:', err);
-    // não bloqueia o upload principal
   }
 }
 
