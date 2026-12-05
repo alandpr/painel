@@ -72,6 +72,50 @@
   .crumb { color: #71717a; }
   .crumb.active { color: #e4e4e7; }
   .crumb:not(.active):active { color: #a1a1aa; }
+
+  /* Bottom tabs */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 45;
+    background: rgba(9,9,11,.96);
+    border-top: 1px solid #27272a;
+    backdrop-filter: blur(12px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 4px 6px;
+    color: #71717a;
+    font-size: 10px;
+    font-weight: 500;
+    background: none;
+    border: none;
+  }
+  .tab-btn.active { color: #f59e0b; }
+  .tab-btn .tab-icon { font-size: 18px; line-height: 1; }
+  .chip {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #3f3f46;
+    background: #18181b;
+    color: #a1a1aa;
+    font-size: 12px;
+    margin: 0 6px 8px 0;
+  }
+  .chip:active { background: #27272a; color: #e4e4e7; }
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 </style>
 </head>
 <body>
@@ -95,7 +139,7 @@
   </div>
 </header>
 
-<main class="max-w-lg mx-auto px-3 pb-28">
+<main class="max-w-lg mx-auto px-3 pb-24" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));">
 
   <!-- ========== REPOS ========== -->
   <section id="view-repos" class="view active pt-4">
@@ -239,10 +283,107 @@
     </div>
   </section>
 
+  <!-- ========== EXPLORAR (busca) ========== -->
+  <section id="view-explore" class="view pt-4">
+    <div class="mb-3">
+      <h2 class="text-sm font-medium text-zinc-200">Explorar GitHub</h2>
+      <p class="text-[11px] text-zinc-500">Busque repositórios públicos úteis</p>
+    </div>
+
+    <div class="flex gap-2 mb-3">
+      <input id="exploreSearch" type="search" placeholder="Ex: pwa html, dashboard, api..."
+        class="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500/50"
+        onkeydown="if(event.key==='Enter') searchExplore()">
+      <button onclick="searchExplore()" class="bg-amber-500 text-black font-semibold text-sm px-4 rounded-lg btn shrink-0">
+        Buscar
+      </button>
+    </div>
+
+    <div id="exploreChips" class="mb-4">
+      <button class="chip" onclick="quickExplore('pwa html css')">PWA</button>
+      <button class="chip" onclick="quickExplore('dashboard admin html')">Dashboard</button>
+      <button class="chip" onclick="quickExplore('tailwind template')">Tailwind</button>
+      <button class="chip" onclick="quickExplore('api rest javascript')">API</button>
+      <button class="chip" onclick="quickExplore('awesome list')">Awesome</button>
+      <button class="chip" onclick="quickExplore('mobile first css')">Mobile</button>
+    </div>
+
+    <div id="exploreLoading" class="hidden text-center py-16">
+      <div class="led busy mx-auto mb-3"></div>
+      <p class="text-sm text-zinc-500">Buscando...</p>
+    </div>
+    <div id="exploreEmpty" class="text-center py-12 text-zinc-500 text-sm">
+      Digite um termo ou toque em uma sugestão
+    </div>
+    <div id="exploreList" class="space-y-2"></div>
+  </section>
+
+  <!-- ========== EXPLORAR DETALHE ========== -->
+  <section id="view-explore-repo" class="view pt-4">
+    <div id="exploreRepoLoading" class="hidden text-center py-16">
+      <div class="led busy mx-auto mb-3"></div>
+      <p class="text-sm text-zinc-500">Carregando...</p>
+    </div>
+    <div id="exploreRepoContent" class="hidden space-y-4">
+      <div>
+        <div class="flex items-start gap-3">
+          <img id="exRepoAvatar" src="" alt="" class="w-12 h-12 rounded-xl bg-zinc-800 shrink-0">
+          <div class="min-w-0 flex-1">
+            <h2 id="exRepoName" class="text-base font-semibold text-zinc-100 truncate">—</h2>
+            <p id="exRepoOwner" class="text-[12px] text-zinc-500 mono">—</p>
+          </div>
+        </div>
+        <p id="exRepoDesc" class="text-sm text-zinc-400 mt-3 leading-relaxed"></p>
+      </div>
+
+      <div class="flex flex-wrap gap-2 text-[11px] mono text-zinc-400">
+        <span id="exRepoStars" class="panel rounded-lg px-2.5 py-1">★ —</span>
+        <span id="exRepoForks" class="panel rounded-lg px-2.5 py-1">⑂ —</span>
+        <span id="exRepoLang" class="panel rounded-lg px-2.5 py-1">—</span>
+        <span id="exRepoLicense" class="panel rounded-lg px-2.5 py-1 hidden">—</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnStarRepo" onclick="toggleStar()" class="py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 btn">
+          ☆ Estrelar
+        </button>
+        <button onclick="downloadRepoZip()" class="py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 btn">
+          ⬇ Baixar ZIP
+        </button>
+        <button onclick="openRepoOnGithub()" class="col-span-2 py-2.5 rounded-lg bg-zinc-800 text-sm text-zinc-200 btn">
+          Abrir no GitHub
+        </button>
+      </div>
+
+      <div class="panel rounded-xl p-3">
+        <div class="text-[11px] text-zinc-500 mb-2 mono uppercase tracking-wider">Arquivos na raiz</div>
+        <div id="exRepoFiles" class="space-y-0.5"></div>
+      </div>
+    </div>
+  </section>
+
 </main>
 
-<!-- Banner de instalação PWA -->
-<div id="installBanner" class="fixed bottom-0 left-0 right-0 z-40 hidden border-t border-zinc-800 bg-[#131316]/95 backdrop-blur-md">
+<!-- Bottom tab bar -->
+<nav id="tabBar" class="tab-bar">
+  <div class="max-w-lg mx-auto flex">
+    <button type="button" class="tab-btn active" id="tab-meus" onclick="switchTab('meus')">
+      <span class="tab-icon">📦</span>
+      <span>Meus repos</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-explore" onclick="switchTab('explore')">
+      <span class="tab-icon">🔍</span>
+      <span>Explorar</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-settings" onclick="switchTab('settings')">
+      <span class="tab-icon">⚙️</span>
+      <span>Config</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Banner de instalação PWA (acima das abas) -->
+<div id="installBanner" class="fixed left-0 right-0 z-40 hidden border-t border-zinc-800 bg-[#131316]/95 backdrop-blur-md" style="bottom: calc(3.25rem + env(safe-area-inset-bottom));">
   <div class="max-w-lg mx-auto px-3 py-3 flex items-center gap-3">
     <div class="flex-1 min-w-0">
       <div class="text-sm font-medium text-zinc-100">Instalar Deploy Panel</div>
@@ -253,8 +394,8 @@
   </div>
 </div>
 
-<!-- Toast -->
-<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-lg text-sm mono shadow-xl max-w-[92vw] text-center"></div>
+<!-- Toast (acima da tab bar) -->
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-lg text-sm mono shadow-xl max-w-[92vw] text-center" style="bottom: calc(4.5rem + env(safe-area-inset-bottom));"></div>
 
 <!-- New file modal -->
 <div id="newFileModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-end sm:items-center justify-center p-4">
@@ -313,8 +454,45 @@ const state = {
   draftTimer: null,      // debounce do auto-save
   pendingDraft: null,    // rascunho encontrado ao abrir arquivo
 
+  // Explorar
+  exploreQuery: '',
+  exploreResults: [],
+  exploreRepo: null,     // detalhe do repo público
+  exploreStarred: false,
+
+  tab: 'meus',           // meus | explore | settings
   view: 'repos'
 };
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + (tab === 'meus' ? 'meus' : tab === 'explore' ? 'explore' : 'settings'));
+  if (tabEl) tabEl.classList.add('active');
+
+  if (tab === 'meus') {
+    // volta para lista de repos (não destrói navegação interna se quiser — por simplicidade reseta para repos)
+    if (state.view === 'explore' || state.view === 'explore-repo' || state.view === 'settings') {
+      navigate('repos', true);
+    } else if (!['repos','browser','editor'].includes(state.view)) {
+      navigate('repos', true);
+    } else {
+      // já está em meus — só garante view ativa
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const el = document.getElementById('view-' + state.view);
+      if (el) el.classList.add('active');
+      updateHeader();
+    }
+  } else if (tab === 'explore') {
+    if (state.view === 'explore-repo' && state.exploreRepo) {
+      navigate('explore-repo', true);
+    } else {
+      navigate('explore', true);
+    }
+  } else if (tab === 'settings') {
+    navigate('settings', true);
+  }
+}
 
 // Pilha de navegação para o botão voltar nativo
 function navigate(view, push = true) {
@@ -323,15 +501,36 @@ function navigate(view, push = true) {
   const el = document.getElementById('view-' + view);
   if (el) el.classList.add('active');
 
+  // sincroniza aba
+  if (view === 'explore' || view === 'explore-repo') {
+    state.tab = 'explore';
+  } else if (view === 'settings') {
+    state.tab = 'settings';
+  } else if (['repos','browser','editor'].includes(view)) {
+    state.tab = 'meus';
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const tabId = state.tab === 'meus' ? 'tab-meus' : state.tab === 'explore' ? 'tab-explore' : 'tab-settings';
+  const tabBtn = document.getElementById(tabId);
+  if (tabBtn) tabBtn.classList.add('active');
+
   // botão voltar do header
   const btnBack = document.getElementById('btnBack');
-  btnBack.classList.toggle('hidden', view === 'repos' || view === 'settings');
+  const hideBack = view === 'repos' || view === 'settings' || view === 'explore';
+  btnBack.classList.toggle('hidden', hideBack);
 
   updateHeader();
 
   if (push) {
     const url = '#' + view + (state.currentRepo ? '/' + state.currentRepo.name : '') + (state.currentPath ? '/' + state.currentPath : '');
-    history.pushState({ view, repo: state.currentRepo, path: state.currentPath, file: state.currentFile?.path }, '', url);
+    history.pushState({
+      view,
+      tab: state.tab,
+      repo: state.currentRepo,
+      path: state.currentPath,
+      file: state.currentFile?.path,
+      exploreRepo: state.exploreRepo ? { full_name: state.exploreRepo.full_name } : null
+    }, '', url);
   }
 }
 
@@ -363,6 +562,9 @@ function goBack() {
       state.currentRepo = null;
       navigate('repos', false);
     }
+  } else if (state.view === 'explore-repo') {
+    state.exploreRepo = null;
+    navigate('explore', false);
   } else if (state.view === 'settings') {
     navigate('repos', false);
   }
@@ -371,23 +573,25 @@ function goBack() {
 window.addEventListener('popstate', (e) => {
   const s = e.state;
   if (!s) {
-    // voltou pro início
     state.currentRepo = null;
     state.currentPath = '';
     state.currentFile = null;
+    state.exploreRepo = null;
     navigate('repos', false);
     return;
   }
 
   state.currentRepo = s.repo || null;
   state.currentPath = s.path || '';
+  if (s.tab) state.tab = s.tab;
 
   if (s.view === 'editor' && s.file && state.currentRepo) {
-    // reabrir arquivo é mais seguro recarregando
     openFileByPath(s.file);
   } else if (s.view === 'browser' && state.currentRepo) {
     navigate('browser', false);
     loadPath(state.currentPath);
+  } else if (s.view === 'explore-repo' && s.exploreRepo?.full_name) {
+    openExploreRepo(s.exploreRepo.full_name);
   } else {
     navigate(s.view || 'repos', false);
   }
@@ -405,7 +609,8 @@ function toast(msg, type = 'info') {
     ok:   'bg-emerald-950 text-emerald-300 border border-emerald-800',
     err:  'bg-red-950 text-red-300 border border-red-800'
   };
-  el.className = `fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg text-sm mono shadow-xl max-w-[92vw] text-center ${map[type]}`;
+  el.className = `fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg text-sm mono shadow-xl max-w-[92vw] text-center ${map[type]}`;
+  el.style.bottom = 'calc(4.5rem + env(safe-area-inset-bottom))';
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(el._t);
@@ -421,7 +626,7 @@ function updateHeader() {
   const sub = $('headerSub');
 
   if (state.view === 'repos') {
-    title.textContent = 'Deploy Panel';
+    title.textContent = 'Meus repositórios';
     sub.textContent = state.user ? `@${state.user.login}` : (state.token ? 'conectado' : 'desconectado');
   } else if (state.view === 'browser' && state.currentRepo) {
     title.textContent = state.currentRepo.name;
@@ -432,6 +637,12 @@ function updateHeader() {
   } else if (state.view === 'settings') {
     title.textContent = 'Configurações';
     sub.textContent = 'token e preferências';
+  } else if (state.view === 'explore') {
+    title.textContent = 'Explorar';
+    sub.textContent = 'repositórios públicos';
+  } else if (state.view === 'explore-repo' && state.exploreRepo) {
+    title.textContent = state.exploreRepo.name;
+    sub.textContent = state.exploreRepo.full_name;
   }
 }
 
@@ -1232,6 +1443,228 @@ async function putFile(path, content, knownSha = null, message = null, skipBacku
   }
 
   return resp;
+}
+
+/* ============================================================
+   EXPLORAR — busca pública, detalhe, star, ZIP
+   ============================================================ */
+function quickExplore(q) {
+  $('exploreSearch').value = q;
+  searchExplore();
+}
+
+async function searchExplore() {
+  if (!state.token) {
+    toast('Configure o token em Config primeiro', 'err');
+    switchTab('settings');
+    return;
+  }
+  const q = ($('exploreSearch').value || '').trim();
+  if (!q) {
+    toast('Digite algo para buscar', 'err');
+    return;
+  }
+
+  state.exploreQuery = q;
+  $('exploreLoading').classList.remove('hidden');
+  $('exploreEmpty').classList.add('hidden');
+  $('exploreList').innerHTML = '';
+  setLed('busy');
+
+  try {
+    const resp = await gh(`/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=25`);
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || `Erro ${resp.status}`);
+    }
+    const data = await resp.json();
+    state.exploreResults = data.items || [];
+    renderExploreResults();
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+    $('exploreEmpty').textContent = 'Falha na busca';
+    $('exploreEmpty').classList.remove('hidden');
+  } finally {
+    $('exploreLoading').classList.add('hidden');
+  }
+}
+
+function renderExploreResults() {
+  const list = $('exploreList');
+  list.innerHTML = '';
+  if (!state.exploreResults.length) {
+    $('exploreEmpty').textContent = 'Nenhum repositório encontrado';
+    $('exploreEmpty').classList.remove('hidden');
+    return;
+  }
+  $('exploreEmpty').classList.add('hidden');
+
+  state.exploreResults.forEach(repo => {
+    const row = document.createElement('button');
+    row.className = 'row w-full text-left panel rounded-xl p-3 btn fade';
+    row.onclick = () => openExploreRepo(repo.full_name);
+    const desc = repo.description ? escapeHtml(repo.description).slice(0, 120) : '<span class="text-zinc-600">Sem descrição</span>';
+    row.innerHTML = `
+      <div class="flex items-start gap-3">
+        <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-9 h-9 rounded-lg bg-zinc-800 shrink-0" alt="">
+        <div class="min-w-0 flex-1">
+          <div class="text-[13px] font-medium text-zinc-100 truncate">${escapeHtml(repo.full_name)}</div>
+          <div class="text-[11px] text-zinc-500 mt-0.5 line-clamp-2">${desc}</div>
+          <div class="flex flex-wrap gap-2 mt-1.5 text-[10px] mono text-zinc-500">
+            <span>★ ${repo.stargazers_count?.toLocaleString('pt-BR') || 0}</span>
+            ${repo.language ? `<span>${escapeHtml(repo.language)}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    list.appendChild(row);
+  });
+}
+
+async function openExploreRepo(fullName) {
+  if (!state.token) {
+    toast('Configure o token em Config', 'err');
+    return;
+  }
+  navigate('explore-repo');
+  $('exploreRepoLoading').classList.remove('hidden');
+  $('exploreRepoContent').classList.add('hidden');
+  setLed('busy');
+
+  try {
+    const resp = await gh(`/repos/${fullName}`);
+    if (!resp.ok) throw new Error('Repositório não encontrado');
+    const repo = await resp.json();
+    state.exploreRepo = repo;
+
+    // starred?
+    let starred = false;
+    try {
+      const starResp = await gh(`/user/starred/${fullName}`);
+      starred = starResp.status === 204;
+    } catch (_) {}
+    state.exploreStarred = starred;
+
+    // arquivos da raiz (público)
+    let files = [];
+    try {
+      const filesResp = await gh(`/repos/${fullName}/contents`);
+      if (filesResp.ok) {
+        const items = await filesResp.json();
+        files = Array.isArray(items) ? items : [];
+        files.sort((a, b) => {
+          if (a.type === b.type) return a.name.localeCompare(b.name);
+          return a.type === 'dir' ? -1 : 1;
+        });
+      }
+    } catch (_) {}
+
+    // preenche UI
+    $('exRepoAvatar').src = repo.owner?.avatar_url || '';
+    $('exRepoName').textContent = repo.name;
+    $('exRepoOwner').textContent = repo.full_name;
+    $('exRepoDesc').textContent = repo.description || 'Sem descrição';
+    $('exRepoStars').textContent = `★ ${(repo.stargazers_count || 0).toLocaleString('pt-BR')}`;
+    $('exRepoForks').textContent = `⑂ ${(repo.forks_count || 0).toLocaleString('pt-BR')}`;
+    $('exRepoLang').textContent = repo.language || '—';
+    if (repo.license?.spdx_id) {
+      $('exRepoLicense').textContent = repo.license.spdx_id;
+      $('exRepoLicense').classList.remove('hidden');
+    } else {
+      $('exRepoLicense').classList.add('hidden');
+    }
+    updateStarButton();
+
+    const filesEl = $('exRepoFiles');
+    filesEl.innerHTML = '';
+    if (!files.length) {
+      filesEl.innerHTML = `<div class="text-[12px] text-zinc-500 py-2">Pasta vazia ou inacessível</div>`;
+    } else {
+      files.slice(0, 40).forEach(f => {
+        const isDir = f.type === 'dir';
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 px-1 py-2 text-[12px]';
+        row.innerHTML = `
+          <span class="w-5 text-center">${isDir ? '📁' : fileIcon(f.name)}</span>
+          <span class="mono text-zinc-300 truncate flex-1">${escapeHtml(f.name)}</span>
+          <span class="text-[10px] text-zinc-600 mono">${!isDir && f.size != null ? formatSize(f.size) : ''}</span>`;
+        filesEl.appendChild(row);
+      });
+      if (files.length > 40) {
+        const more = document.createElement('div');
+        more.className = 'text-[11px] text-zinc-500 pt-1';
+        more.textContent = `+ ${files.length - 40} itens…`;
+        filesEl.appendChild(more);
+      }
+    }
+
+    $('exploreRepoLoading').classList.add('hidden');
+    $('exploreRepoContent').classList.remove('hidden');
+    updateHeader();
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+    navigate('explore', false);
+  }
+}
+
+function updateStarButton() {
+  const btn = $('btnStarRepo');
+  if (!btn) return;
+  if (state.exploreStarred) {
+    btn.textContent = '★ Estrelado';
+    btn.className = 'py-2.5 rounded-lg border border-amber-500/40 text-sm text-amber-400 btn';
+  } else {
+    btn.textContent = '☆ Estrelar';
+    btn.className = 'py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 btn';
+  }
+}
+
+async function toggleStar() {
+  if (!state.exploreRepo || !state.token) return;
+  const full = state.exploreRepo.full_name;
+  const btn = $('btnStarRepo');
+  btn.disabled = true;
+  setLed('busy');
+  try {
+    if (state.exploreStarred) {
+      const resp = await gh(`/user/starred/${full}`, { method: 'DELETE' });
+      if (resp.status !== 204 && resp.status !== 200) throw new Error('Falha ao remover estrela');
+      state.exploreStarred = false;
+      toast('Estrela removida', 'ok');
+    } else {
+      const resp = await gh(`/user/starred/${full}`, {
+        method: 'PUT',
+        body: ''
+      });
+      if (resp.status !== 204 && resp.status !== 200) throw new Error('Falha ao estrelar');
+      state.exploreStarred = true;
+      toast('Repositório estrelado', 'ok');
+    }
+    updateStarButton();
+    setLed('ok');
+    setTimeout(() => setLed(''), 1500);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function downloadRepoZip() {
+  if (!state.exploreRepo) return;
+  const branch = state.exploreRepo.default_branch || 'main';
+  const url = `https://github.com/${state.exploreRepo.full_name}/archive/refs/heads/${branch}.zip`;
+  toast('Abrindo download do ZIP…', 'ok');
+  window.open(url, '_blank');
+}
+
+function openRepoOnGithub() {
+  if (!state.exploreRepo) return;
+  window.open(state.exploreRepo.html_url, '_blank');
 }
 
 /* ============================================================
