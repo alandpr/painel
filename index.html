@@ -145,6 +145,20 @@
   .readme-body ul, .readme-body ol { padding-left: 1.25rem; margin: 0.4em 0; }
   .readme-body li { margin: 0.2em 0; }
   .readme-body img { max-width: 100%; border-radius: 8px; margin: 0.5em 0; }
+  .readme-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin: 0.6em 0;
+    display: block;
+    overflow-x: auto;
+  }
+  .readme-body th, .readme-body td {
+    border: 1px solid #27272a;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .readme-body th { background: #18181b; color: #a1a1aa; }
   details summary::-webkit-details-marker { display: none; }
 </style>
 </head>
@@ -1555,7 +1569,10 @@ function quickExplore(q) {
   searchExplore();
 }
 
-async function runExploreSearch(q, subtitle) {
+// cache de traduções das descrições do feed
+const descCache = {};
+
+async function runExploreSearch(q, subtitle, sort = 'stars') {
   if (!state.token) {
     toast('Configure o token em Config primeiro', 'err');
     switchTab('settings');
@@ -1570,7 +1587,11 @@ async function runExploreSearch(q, subtitle) {
   setLed('busy');
 
   try {
-    const resp = await gh(`/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=30`);
+    // página aleatória 1–3 para variar o feed
+    const page = 1 + Math.floor(Math.random() * 3);
+    const resp = await gh(
+      `/search/repositories?q=${encodeURIComponent(q)}&sort=${sort}&order=desc&per_page=25&page=${page}`
+    );
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
       throw new Error(err.message || `Erro ${resp.status}`);
@@ -1578,6 +1599,8 @@ async function runExploreSearch(q, subtitle) {
     const data = await resp.json();
     state.exploreResults = data.items || [];
     renderExploreResults();
+    // traduz descrições em segundo plano
+    translateFeedDescriptions();
     setLed('');
   } catch (err) {
     setLed('err');
@@ -1589,10 +1612,27 @@ async function runExploreSearch(q, subtitle) {
   }
 }
 
+// feeds variados (não fica sempre a mesma lista)
+const FEED_MODES = [
+  { q: 'stars:>15000', sort: 'stars', label: 'Populares no GitHub' },
+  { q: 'stars:>5000 pushed:>' + daysAgo(14), sort: 'updated', label: 'Atualizados recentemente' },
+  { q: 'stars:>3000 created:>' + daysAgo(90), sort: 'stars', label: 'Em alta (últimos meses)' },
+  { q: 'topic:awesome stars:>1000', sort: 'stars', label: 'Listas Awesome' },
+  { q: 'topic:pwa stars:>500', sort: 'updated', label: 'PWA em destaque' }
+];
+let feedModeIndex = 0;
+
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+
 function loadPopularExplore() {
   $('exploreSearch').value = '';
-  // projetos populares (feed tipo Explore do GitHub)
-  return runExploreSearch('stars:>20000', 'Populares no GitHub · role para ver');
+  const mode = FEED_MODES[feedModeIndex % FEED_MODES.length];
+  feedModeIndex++;
+  return runExploreSearch(mode.q, mode.label + ' · role para ver', mode.sort);
 }
 
 function searchExplore() {
@@ -1601,7 +1641,7 @@ function searchExplore() {
     loadPopularExplore();
     return;
   }
-  runExploreSearch(q, 'Busca · ' + q);
+  runExploreSearch(q, 'Busca · ' + q, 'stars');
 }
 
 function renderExploreResults() {
@@ -1614,17 +1654,21 @@ function renderExploreResults() {
   }
   $('exploreEmpty').classList.add('hidden');
 
-  state.exploreResults.forEach(repo => {
+  state.exploreResults.forEach((repo, idx) => {
     const row = document.createElement('button');
     row.className = 'row w-full text-left panel rounded-xl p-3 btn fade';
     row.onclick = () => openExploreRepo(repo.full_name);
-    const desc = repo.description ? escapeHtml(repo.description).slice(0, 120) : '<span class="text-zinc-600">Sem descrição</span>';
+    const original = repo.description || '';
+    const cached = original ? descCache[original] : null;
+    const desc = cached
+      ? escapeHtml(cached).slice(0, 140)
+      : (original ? escapeHtml(original).slice(0, 140) : '<span class="text-zinc-600">Sem descrição</span>');
     row.innerHTML = `
       <div class="flex items-start gap-3">
         <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-9 h-9 rounded-lg bg-zinc-800 shrink-0" alt="">
         <div class="min-w-0 flex-1">
           <div class="text-[13px] font-medium text-zinc-100 truncate">${escapeHtml(repo.full_name)}</div>
-          <div class="text-[11px] text-zinc-500 mt-0.5 line-clamp-2">${desc}</div>
+          <div class="text-[11px] text-zinc-500 mt-0.5 line-clamp-2" data-desc-idx="${idx}">${desc}</div>
           <div class="flex flex-wrap gap-2 mt-1.5 text-[10px] mono text-zinc-500">
             <span>★ ${repo.stargazers_count?.toLocaleString('pt-BR') || 0}</span>
             ${repo.language ? `<span>${escapeHtml(repo.language)}</span>` : ''}
@@ -1635,28 +1679,30 @@ function renderExploreResults() {
   });
 }
 
-/** Renderiza README pelo próprio GitHub (GFM) — igual ao site */
-async function renderReadmeHtml(md, fullName, defaultBranch) {
-  if (!md) return '<p class="text-zinc-500">Este repositório não tem README.</p>';
-
-  let html = '';
-  try {
-    const resp = await gh('/markdown', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: md, mode: 'gfm', context: fullName })
-    });
-    if (resp.ok) {
-      html = await resp.text();
+/** Traduz descrições do feed (em segundo plano, com cache) */
+async function translateFeedDescriptions() {
+  for (let i = 0; i < state.exploreResults.length; i++) {
+    const repo = state.exploreResults[i];
+    const original = (repo.description || '').trim();
+    if (!original) continue;
+    if (descCache[original]) {
+      const el = document.querySelector(`[data-desc-idx="${i}"]`);
+      if (el) el.textContent = descCache[original].slice(0, 140);
+      continue;
     }
-  } catch (_) {}
-
-  if (!html) {
-    // fallback simples se a API de markdown falhar
-    html = '<pre style="white-space:pre-wrap;font-size:12px">' + escapeHtml(md) + '</pre>';
+    try {
+      const pt = await translateToPt(original.slice(0, 400));
+      if (pt && pt !== original) {
+        descCache[original] = pt;
+        const el = document.querySelector(`[data-desc-idx="${i}"]`);
+        if (el) el.textContent = pt.slice(0, 140);
+      }
+    } catch (_) {}
   }
+}
 
-  // corrige imagens/links relativos → raw.githubusercontent.com
+/** Ajusta imagens/links relativos no HTML do README */
+function fixReadmeUrls(html, fullName, defaultBranch) {
   const branch = defaultBranch || 'main';
   const rawBase = `https://raw.githubusercontent.com/${fullName}/${branch}/`;
   const blobBase = `https://github.com/${fullName}/blob/${branch}/`;
@@ -1669,11 +1715,48 @@ async function renderReadmeHtml(md, fullName, defaultBranch) {
     const clean = href.replace(/^\.?\//, '');
     return a + blobBase + clean + b;
   });
-
-  // links externos abrem em nova aba
   html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
-
   return html;
+}
+
+/** Busca README já renderizado pelo GitHub (HTML) — melhor qualidade */
+async function fetchReadmeHtml(fullName, defaultBranch) {
+  try {
+    const resp = await gh(`/repos/${fullName}/readme`, {
+      headers: { 'Accept': 'application/vnd.github.html' }
+    });
+    if (resp.ok) {
+      let html = await resp.text();
+      if (html && html.includes('<')) {
+        return fixReadmeUrls(html, fullName, defaultBranch);
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+/** Renderiza markdown via API (fallback / tradução) */
+async function renderReadmeHtml(md, fullName, defaultBranch) {
+  if (!md) return '<p class="text-zinc-500">Este repositório não tem README.</p>';
+
+  // READMEs enormes (tipo public-apis) — manda só o começo para não falhar
+  const text = md.length > 100000 ? md.slice(0, 100000) + '\n\n_(README truncado na visualização)_' : md;
+
+  let html = '';
+  try {
+    const resp = await gh('/markdown', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, mode: 'gfm', context: fullName })
+    });
+    if (resp.ok) html = await resp.text();
+  } catch (_) {}
+
+  if (!html || !html.includes('<')) {
+    html = '<pre style="white-space:pre-wrap;font-size:12px">' + escapeHtml(md.slice(0, 15000)) + '</pre>';
+  }
+
+  return fixReadmeUrls(html, fullName, defaultBranch);
 }
 
 /** Traduz texto EN→PT em pedaços (API gratuita MyMemory) */
@@ -1791,17 +1874,21 @@ async function openExploreRepo(fullName) {
     } catch (_) {}
     state.exploreStarred = starred;
 
-    // README
+    // README: preferir HTML pronto do GitHub (evita “código cru”)
     let readmeMd = '';
+    let readmeHtml = await fetchReadmeHtml(fullName, repo.default_branch || 'main');
+
     try {
       const rm = await gh(`/repos/${fullName}/readme`);
       if (rm.ok) {
         const rmData = await rm.json();
-        if (rmData.content) {
-          readmeMd = fromBase64(rmData.content);
-        }
+        if (rmData.content) readmeMd = fromBase64(rmData.content);
       }
     } catch (_) {}
+
+    if (!readmeHtml && readmeMd) {
+      readmeHtml = await renderReadmeHtml(readmeMd, fullName, repo.default_branch || 'main');
+    }
 
     // arquivos da raiz (secundário)
     let files = [];
@@ -1834,13 +1921,11 @@ async function openExploreRepo(fullName) {
     }
     updateStarButton();
 
-    // README renderizado pelo GitHub
-    if (readmeMd) {
-      state.readmePlainText = readmeMd;
-      const html = await renderReadmeHtml(readmeMd, fullName, repo.default_branch || 'main');
-      state.readmeOriginalHtml = html;
-      $('exRepoReadme').innerHTML = html;
-      if (btnTr) btnTr.classList.remove('hidden');
+    if (readmeHtml) {
+      state.readmePlainText = readmeMd || '';
+      state.readmeOriginalHtml = readmeHtml;
+      $('exRepoReadme').innerHTML = readmeHtml;
+      if (btnTr && readmeMd) btnTr.classList.remove('hidden');
     } else {
       $('exRepoReadme').innerHTML = '<p class="text-zinc-500">Este repositório não tem README.</p>';
     }
