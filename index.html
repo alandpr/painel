@@ -386,8 +386,11 @@
 
       <!-- README em destaque -->
       <div class="panel rounded-xl overflow-hidden">
-        <div class="px-3 py-2 border-b border-zinc-800 text-[11px] mono uppercase tracking-wider text-zinc-500">
-          README
+        <div class="px-3 py-2 border-b border-zinc-800 flex items-center justify-between gap-2">
+          <span class="text-[11px] mono uppercase tracking-wider text-zinc-500">README</span>
+          <button id="btnTranslateReadme" onclick="toggleReadmeLang()" class="hidden text-[11px] text-amber-400 border border-amber-500/30 rounded px-2 py-0.5 btn">
+            Traduzir
+          </button>
         </div>
         <div id="exRepoReadme" class="px-3 py-3 text-[13px] text-zinc-300 leading-relaxed readme-body">
           Carregando README...
@@ -501,6 +504,11 @@ const state = {
   exploreResults: [],
   exploreRepo: null,     // detalhe do repo público
   exploreStarred: false,
+  readmeOriginalHtml: '',
+  readmeTranslatedHtml: '',
+  readmeIsTranslated: false,
+  readmePlainText: '',
+  descOriginal: '',
 
   tab: 'meus',           // meus | explore | settings
   view: 'repos'
@@ -1627,35 +1635,124 @@ function renderExploreResults() {
   });
 }
 
-/** Markdown bem simples → HTML (só o essencial para README) */
-function simpleMarkdown(md) {
-  if (!md) return '<p class="text-zinc-500">Sem README</p>';
-  let s = escapeHtml(md);
-  // code blocks
-  s = s.replace(/```[\w]*\n([\s\S]*?)```/g, (_, code) => `<pre><code>${code}</code></pre>`);
-  // inline code
-  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-  // images ![alt](url)
-  s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">');
-  // links [text](url)
-  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  // headers
-  s = s.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-  s = s.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-  s = s.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-  // bold / italic
-  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-  // lists
-  s = s.replace(/^\s*[-*] (.+)$/gm, '<li>$1</li>');
-  s = s.replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`);
-  // paragraphs (linhas soltas)
-  s = s.split(/\n{2,}/).map(block => {
-    if (/^<(h[123]|ul|pre|img)/.test(block.trim())) return block;
-    if (block.includes('<li>')) return block;
-    return `<p>${block.replace(/\n/g, '<br>')}</p>`;
-  }).join('');
-  return s;
+/** Renderiza README pelo próprio GitHub (GFM) — igual ao site */
+async function renderReadmeHtml(md, fullName, defaultBranch) {
+  if (!md) return '<p class="text-zinc-500">Este repositório não tem README.</p>';
+
+  let html = '';
+  try {
+    const resp = await gh('/markdown', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: md, mode: 'gfm', context: fullName })
+    });
+    if (resp.ok) {
+      html = await resp.text();
+    }
+  } catch (_) {}
+
+  if (!html) {
+    // fallback simples se a API de markdown falhar
+    html = '<pre style="white-space:pre-wrap;font-size:12px">' + escapeHtml(md) + '</pre>';
+  }
+
+  // corrige imagens/links relativos → raw.githubusercontent.com
+  const branch = defaultBranch || 'main';
+  const rawBase = `https://raw.githubusercontent.com/${fullName}/${branch}/`;
+  const blobBase = `https://github.com/${fullName}/blob/${branch}/`;
+
+  html = html.replace(/(<img[^>]+src=["'])(?!https?:|data:)([^"']+)(["'])/gi, (_, a, src, b) => {
+    const clean = src.replace(/^\.?\//, '');
+    return a + rawBase + clean + b;
+  });
+  html = html.replace(/(<a[^>]+href=["'])(?!https?:|mailto:|#)([^"']+)(["'])/gi, (_, a, href, b) => {
+    const clean = href.replace(/^\.?\//, '');
+    return a + blobBase + clean + b;
+  });
+
+  // links externos abrem em nova aba
+  html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
+
+  return html;
+}
+
+/** Traduz texto EN→PT em pedaços (API gratuita MyMemory) */
+async function translateToPt(text) {
+  if (!text || !text.trim()) return text;
+  const chunks = [];
+  const max = 450;
+  let rest = text;
+  while (rest.length) {
+    if (rest.length <= max) {
+      chunks.push(rest);
+      break;
+    }
+    let cut = rest.lastIndexOf(' ', max);
+    if (cut < 100) cut = max;
+    chunks.push(rest.slice(0, cut));
+    rest = rest.slice(cut).trimStart();
+  }
+
+  const out = [];
+  for (const chunk of chunks) {
+    try {
+      const url = 'https://api.mymemory.translated.net/get?q=' +
+        encodeURIComponent(chunk) + '&langpair=en|pt';
+      const r = await fetch(url);
+      const data = await r.json();
+      out.push(data?.responseData?.translatedText || chunk);
+    } catch (_) {
+      out.push(chunk);
+    }
+  }
+  return out.join(' ');
+}
+
+async function toggleReadmeLang() {
+  const btn = $('btnTranslateReadme');
+  if (!state.readmeOriginalHtml) return;
+
+  if (state.readmeIsTranslated) {
+    $('exRepoReadme').innerHTML = state.readmeOriginalHtml;
+    if (state.descOriginal) $('exRepoDesc').textContent = state.descOriginal;
+    state.readmeIsTranslated = false;
+    btn.textContent = 'Traduzir';
+    return;
+  }
+
+  // já tem tradução em cache?
+  if (state.readmeTranslatedHtml) {
+    $('exRepoReadme').innerHTML = state.readmeTranslatedHtml;
+    state.readmeIsTranslated = true;
+    btn.textContent = 'Ver original';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Traduzindo...';
+  toast('Traduzindo README...');
+  try {
+    // traduz descrição
+    if (state.descOriginal) {
+      const td = await translateToPt(state.descOriginal);
+      $('exRepoDesc').textContent = td;
+    }
+    // traduz texto puro do README e re-renderiza
+    const translatedMd = await translateToPt(state.readmePlainText.slice(0, 8000));
+    const full = state.exploreRepo.full_name;
+    const branch = state.exploreRepo.default_branch || 'main';
+    const html = await renderReadmeHtml(translatedMd, full, branch);
+    state.readmeTranslatedHtml = html;
+    $('exRepoReadme').innerHTML = html;
+    state.readmeIsTranslated = true;
+    btn.textContent = 'Ver original';
+    toast('Traduzido para português', 'ok');
+  } catch (err) {
+    toast('Não consegui traduzir agora', 'err');
+    btn.textContent = 'Traduzir';
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function openExploreRepo(fullName) {
@@ -1667,6 +1764,17 @@ async function openExploreRepo(fullName) {
   $('exploreRepoLoading').classList.remove('hidden');
   $('exploreRepoContent').classList.add('hidden');
   $('exRepoReadme').innerHTML = '<span class="text-zinc-500">Carregando README...</span>';
+  state.readmeOriginalHtml = '';
+  state.readmeTranslatedHtml = '';
+  state.readmeIsTranslated = false;
+  state.readmePlainText = '';
+  state.descOriginal = '';
+  const btnTr = $('btnTranslateReadme');
+  if (btnTr) {
+    btnTr.classList.add('hidden');
+    btnTr.textContent = 'Traduzir';
+    btnTr.disabled = false;
+  }
   setLed('busy');
 
   try {
@@ -1690,9 +1798,7 @@ async function openExploreRepo(fullName) {
       if (rm.ok) {
         const rmData = await rm.json();
         if (rmData.content) {
-          const bin = atob(rmData.content.replace(/\n/g, ''));
-          const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-          readmeMd = new TextDecoder('utf-8').decode(bytes);
+          readmeMd = fromBase64(rmData.content);
         }
       }
     } catch (_) {}
@@ -1715,7 +1821,8 @@ async function openExploreRepo(fullName) {
     $('exRepoAvatar').src = repo.owner?.avatar_url || '';
     $('exRepoName').textContent = repo.name;
     $('exRepoOwner').textContent = repo.full_name;
-    $('exRepoDesc').textContent = repo.description || 'Sem descrição';
+    state.descOriginal = repo.description || 'Sem descrição';
+    $('exRepoDesc').textContent = state.descOriginal;
     $('exRepoStars').textContent = `★ ${(repo.stargazers_count || 0).toLocaleString('pt-BR')}`;
     $('exRepoForks').textContent = `⑂ ${(repo.forks_count || 0).toLocaleString('pt-BR')}`;
     $('exRepoLang').textContent = repo.language || '—';
@@ -1727,9 +1834,16 @@ async function openExploreRepo(fullName) {
     }
     updateStarButton();
 
-    $('exRepoReadme').innerHTML = readmeMd
-      ? simpleMarkdown(readmeMd)
-      : '<p class="text-zinc-500">Este repositório não tem README.</p>';
+    // README renderizado pelo GitHub
+    if (readmeMd) {
+      state.readmePlainText = readmeMd;
+      const html = await renderReadmeHtml(readmeMd, fullName, repo.default_branch || 'main');
+      state.readmeOriginalHtml = html;
+      $('exRepoReadme').innerHTML = html;
+      if (btnTr) btnTr.classList.remove('hidden');
+    } else {
+      $('exRepoReadme').innerHTML = '<p class="text-zinc-500">Este repositório não tem README.</p>';
+    }
 
     const filesEl = $('exRepoFiles');
     filesEl.innerHTML = '';
