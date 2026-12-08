@@ -1,0 +1,2257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Deploy Panel</title>
+<meta name="description" content="Painel mobile para editar e publicar arquivos no GitHub">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deploy Panel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<!-- Manifest e ícones são injetados via JS (arquivo único) -->
+<style>
+  :root {
+    --bg: #09090b;
+    --card: #131316;
+    --border: #27272a;
+    --accent: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: #e4e4e7;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+    margin: 0;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .panel { background: var(--card); border: 1px solid var(--border); }
+  .btn { transition: transform .1s ease, opacity .15s; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: .4; pointer-events: none; }
+
+  .led {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #3f3f46; flex-shrink: 0; transition: all .2s;
+  }
+  .led.ok   { background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,.5); }
+  .led.busy { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,.55); animation: pulse 1s infinite; }
+  .led.err  { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,.5); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  textarea.code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.55;
+    tab-size: 2;
+    resize: none;
+    white-space: pre;
+  }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+
+  .view { display: none; min-height: calc(100vh - 56px); }
+  .view.active { display: block; }
+
+  .row:active { background: #1a1a1f; }
+  .fade { animation: fadeIn .16s ease; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .crumb { color: #71717a; }
+  .crumb.active { color: #e4e4e7; }
+  .crumb:not(.active):active { color: #a1a1aa; }
+
+  /* Bottom tabs */
+  .tab-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    z-index: 45;
+    background: rgba(9,9,11,.96);
+    border-top: 1px solid #27272a;
+    backdrop-filter: blur(12px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 4px 6px;
+    color: #71717a;
+    font-size: 10px;
+    font-weight: 500;
+    background: none;
+    border: none;
+  }
+  .tab-btn.active { color: #f59e0b; }
+  .tab-btn .tab-icon { font-size: 18px; line-height: 1; }
+  .chip {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #3f3f46;
+    background: #18181b;
+    color: #a1a1aa;
+    font-size: 12px;
+    margin: 0 6px 8px 0;
+  }
+  .chip:active { background: #27272a; color: #e4e4e7; }
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .readme-body h1, .readme-body h2, .readme-body h3 {
+    color: #fafafa;
+    font-weight: 600;
+    margin: 1em 0 0.4em;
+  }
+  .readme-body h1 { font-size: 1.25rem; }
+  .readme-body h2 { font-size: 1.1rem; }
+  .readme-body h3 { font-size: 1rem; }
+  .readme-body p { margin: 0.5em 0; }
+  .readme-body a { color: #38bdf8; text-decoration: underline; }
+  .readme-body code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: #18181b;
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+  }
+  .readme-body pre {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 8px;
+    padding: 10px;
+    overflow-x: auto;
+    font-size: 11px;
+    margin: 0.6em 0;
+  }
+  .readme-body ul, .readme-body ol { padding-left: 1.25rem; margin: 0.4em 0; }
+  .readme-body li { margin: 0.2em 0; }
+  .readme-body img { max-width: 100%; border-radius: 8px; margin: 0.5em 0; }
+  .readme-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    margin: 0.6em 0;
+    display: block;
+    overflow-x: auto;
+  }
+  .readme-body th, .readme-body td {
+    border: 1px solid #27272a;
+    padding: 6px 8px;
+    text-align: left;
+  }
+  .readme-body th { background: #18181b; color: #a1a1aa; }
+  details summary::-webkit-details-marker { display: none; }
+</style>
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#09090b]/93 backdrop-blur-md">
+  <div class="max-w-lg mx-auto px-3 h-14 flex items-center gap-2">
+    <button id="btnBack" onclick="goBack()" class="hidden w-9 h-9 flex items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800/60 btn text-lg">
+      ←
+    </button>
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <div class="led" id="statusLed"></div>
+      <div class="min-w-0">
+        <div class="mono text-[13px] font-semibold text-zinc-50 leading-tight truncate" id="headerTitle">Deploy Panel</div>
+        <div class="text-[10px] text-zinc-500 mono truncate" id="headerSub">desconectado</div>
+      </div>
+    </div>
+    <button onclick="navigate('settings')" class="text-[11px] mono text-zinc-400 border border-zinc-700 rounded-md px-2.5 py-1 btn shrink-0">
+      config
+    </button>
+  </div>
+</header>
+
+<main class="max-w-lg mx-auto px-3 pb-24" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));">
+
+  <!-- ========== REPOS ========== -->
+  <section id="view-repos" class="view active pt-4">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 class="text-sm font-medium text-zinc-200">Repositórios</h2>
+        <p class="text-[11px] text-zinc-500" id="reposCount">—</p>
+      </div>
+      <button onclick="loadRepos()" id="btnRefreshRepos" class="text-[11px] mono text-amber-400 btn">↻ atualizar</button>
+    </div>
+
+    <input id="repoSearch" type="search" placeholder="Filtrar..."
+      class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm mb-4 focus:outline-none focus:border-amber-500/50"
+      oninput="filterRepos()">
+
+    <div id="reposLoading" class="hidden text-center py-16">
+      <div class="led busy mx-auto mb-3"></div>
+      <p class="text-sm text-zinc-500">Carregando...</p>
+    </div>
+    <div id="reposList" class="space-y-2"></div>
+    <div id="reposEmpty" class="hidden text-center py-16 text-zinc-500 text-sm">
+      Nenhum repositório encontrado
+    </div>
+  </section>
+
+  <!-- ========== BROWSER ========== -->
+  <section id="view-browser" class="view pt-3">
+    <!-- Breadcrumb -->
+    <div id="breadcrumb" class="flex flex-wrap items-center gap-1 text-[12px] mono mb-3 px-0.5"></div>
+
+    <!-- Actions bar -->
+    <div class="flex gap-2 mb-3">
+      <button onclick="document.getElementById('uploadInputNormal').click()" class="flex-1 text-[12px] mono py-2.5 rounded-lg border border-zinc-700 text-zinc-300 btn">
+        ⬆ Enviar arquivo
+      </button>
+      <button onclick="startNewFile()" class="flex-1 text-[12px] mono py-2.5 rounded-lg border border-zinc-700 text-zinc-300 btn">
+        + Novo arquivo
+      </button>
+      <!-- Dois inputs separados = mais confiável no Android -->
+      <input type="file" id="uploadInputNormal" class="hidden" onchange="handleUpload(event, null)">
+      <input type="file" id="uploadInputAsIndex" class="hidden" onchange="handleUpload(event, 'index.html')">
+    </div>
+
+    <!-- Quick deploy to index.html (only at root) -->
+    <div id="quickDeploy" class="hidden panel rounded-xl p-3 mb-3">
+      <div class="text-[11px] text-zinc-500 mb-2">Atalho rápido</div>
+      <button onclick="document.getElementById('uploadInputAsIndex').click()" class="w-full text-[12px] mono py-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 btn">
+        ⬆ Enviar como index.html
+      </button>
+    </div>
+
+    <div id="browserLoading" class="hidden text-center py-12 text-zinc-500 text-sm">Carregando...</div>
+    <div id="browserList" class="space-y-0.5"></div>
+  </section>
+
+  <!-- ========== EDITOR ========== -->
+  <section id="view-editor" class="view">
+    <div class="sticky top-14 z-30 -mx-3 px-3 py-2 bg-[#09090b]/95 backdrop-blur border-b border-zinc-800/80">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="mono text-[13px] font-medium text-zinc-100 truncate" id="editorFileName">—</div>
+          <div class="text-[10px] text-zinc-500 mono truncate" id="editorFilePath">—</div>
+        </div>
+        <span id="editorDirty" class="hidden text-[10px] mono text-amber-400 shrink-0">• modificado</span>
+      </div>
+      <div class="flex items-center gap-1.5 mt-2 flex-wrap">
+        <button onclick="reloadFile()" class="text-[11px] mono text-zinc-400 border border-zinc-700 rounded px-2 py-1 btn" title="Recarregar">↻</button>
+        <button id="btnPreview" onclick="previewHtml()" class="hidden text-[11px] mono text-sky-400 border border-sky-800/60 rounded px-2 py-1 btn">Ver</button>
+        <button onclick="deleteCurrentFile()" class="text-[11px] mono text-red-400/90 border border-red-900/50 rounded px-2 py-1 btn">Excluir</button>
+        <div class="flex-1 text-[11px] mono text-zinc-500 min-w-[3rem]" id="editorMeta"></div>
+        <button onclick="openCommitModal()" id="btnCommit" class="text-[12px] font-semibold bg-amber-500 text-black rounded-md px-3.5 py-1.5 btn">
+          Commit
+        </button>
+        <button onclick="restoreBackupAsIndex()" id="btnRestore" class="hidden text-[12px] font-semibold bg-emerald-500 text-black rounded-md px-3.5 py-1.5 btn">
+          Restaurar
+        </button>
+      </div>
+      <div id="draftBanner" class="hidden mt-2 text-[11px] text-amber-300/90 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+        <span>Rascunho salvo encontrado</span>
+        <div class="flex gap-2 shrink-0">
+          <button onclick="restoreDraft()" class="underline">Restaurar</button>
+          <button onclick="discardDraft()" class="text-zinc-400">Descartar</button>
+        </div>
+      </div>
+    </div>
+
+    <textarea id="codeEditor" class="code w-full bg-transparent text-zinc-200 pt-3 focus:outline-none border-none min-h-[68vh]"
+      spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+      oninput="onEditorInput()"></textarea>
+  </section>
+
+  <!-- ========== SETTINGS ========== -->
+  <section id="view-settings" class="view pt-5 space-y-4">
+    <div class="panel rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="mono text-[11px] uppercase tracking-wider text-zinc-500">Token GitHub</span>
+        <span id="tokenBadge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">—</span>
+      </div>
+
+      <div id="tokenForm">
+        <input id="tokenInput" type="password" placeholder="ghp_... ou github_pat_..."
+          class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm mono mb-2 focus:outline-none focus:border-amber-500/50">
+        <button onclick="saveToken()" class="w-full bg-amber-500 text-black font-semibold text-sm py-2.5 rounded-lg btn">
+          Salvar token
+        </button>
+        <p class="text-[11px] text-zinc-500 mt-2 leading-relaxed">
+          Personal Access Token com permissão <span class="text-zinc-300">repo</span>. Fica só neste aparelho.
+        </p>
+      </div>
+
+      <div id="tokenSaved" class="hidden">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
+            <span class="text-sm text-zinc-300">Token ativo</span>
+          </div>
+          <button onclick="clearToken()" class="text-xs text-red-400 underline">remover</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel rounded-xl p-4 space-y-3">
+      <div class="mono text-[11px] uppercase tracking-wider text-zinc-500">Instalar no celular</div>
+      <p class="text-sm text-zinc-400 leading-relaxed">
+        Transforme o Deploy Panel em app. Aparece na tela inicial e abre em tela cheia (sem barra do navegador).
+      </p>
+      <button id="btnInstall" onclick="triggerInstall()" class="hidden w-full bg-amber-500 text-black font-semibold text-sm py-2.5 rounded-lg btn">
+        📲 Instalar agora
+      </button>
+      <div id="installHint" class="text-[11px] text-zinc-500 leading-relaxed">
+        Se o botão não aparecer: no Chrome, toque no menu ⋮ → “Adicionar à tela inicial” ou “Instalar app”.
+      </div>
+      <div id="installStatus" class="hidden text-[11px] text-emerald-400 mono">✓ Já instalado / rodando como app</div>
+    </div>
+
+    <div class="panel rounded-xl p-4">
+      <div class="mono text-[11px] uppercase tracking-wider text-zinc-500 mb-2">Dica</div>
+      <p class="text-sm text-zinc-400 leading-relaxed">
+        Fluxo recomendado: peça o HTML pro Claude → baixe no celular → entre no repositório → “Enviar como index.html”.
+      </p>
+    </div>
+  </section>
+
+  <!-- ========== EXPLORAR (feed + busca) ========== -->
+  <section id="view-explore" class="view pt-4">
+    <div class="mb-3">
+      <h2 class="text-sm font-medium text-zinc-200">Explorar GitHub</h2>
+      <p class="text-[11px] text-zinc-500" id="exploreSubtitle">Projetos populares · role para ver</p>
+    </div>
+
+    <div class="flex gap-2 mb-3">
+      <input id="exploreSearch" type="search" placeholder="Buscar projetos..."
+        class="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500/50"
+        onkeydown="if(event.key==='Enter') searchExplore()">
+      <button onclick="searchExplore()" class="bg-amber-500 text-black font-semibold text-sm px-4 rounded-lg btn shrink-0">
+        Buscar
+      </button>
+    </div>
+
+    <div id="exploreChips" class="mb-3">
+      <button class="chip" onclick="quickExplore('pwa html css')">PWA</button>
+      <button class="chip" onclick="quickExplore('dashboard admin html')">Dashboard</button>
+      <button class="chip" onclick="quickExplore('tailwind template')">Tailwind</button>
+      <button class="chip" onclick="quickExplore('api rest javascript')">API</button>
+      <button class="chip" onclick="quickExplore('awesome list')">Awesome</button>
+      <button class="chip" onclick="quickExplore('mobile first css')">Mobile</button>
+      <button class="chip" onclick="loadPopularExplore()">Populares</button>
+    </div>
+
+    <div id="exploreLoading" class="hidden text-center py-16">
+      <div class="led busy mx-auto mb-3"></div>
+      <p class="text-sm text-zinc-500">Carregando projetos...</p>
+    </div>
+    <div id="exploreEmpty" class="hidden text-center py-12 text-zinc-500 text-sm"></div>
+    <div id="exploreList" class="space-y-2"></div>
+  </section>
+
+  <!-- ========== EXPLORAR DETALHE ========== -->
+  <section id="view-explore-repo" class="view pt-4">
+    <div id="exploreRepoLoading" class="hidden text-center py-16">
+      <div class="led busy mx-auto mb-3"></div>
+      <p class="text-sm text-zinc-500">Carregando projeto...</p>
+    </div>
+    <div id="exploreRepoContent" class="hidden space-y-4 pb-4">
+      <div>
+        <div class="flex items-start gap-3">
+          <img id="exRepoAvatar" src="" alt="" class="w-12 h-12 rounded-xl bg-zinc-800 shrink-0">
+          <div class="min-w-0 flex-1">
+            <h2 id="exRepoName" class="text-base font-semibold text-zinc-100 truncate">—</h2>
+            <p id="exRepoOwner" class="text-[12px] text-zinc-500 mono">—</p>
+          </div>
+        </div>
+        <p id="exRepoDesc" class="text-sm text-zinc-300 mt-3 leading-relaxed"></p>
+      </div>
+
+      <div class="flex flex-wrap gap-2 text-[11px] mono text-zinc-400">
+        <span id="exRepoStars" class="panel rounded-lg px-2.5 py-1">★ —</span>
+        <span id="exRepoForks" class="panel rounded-lg px-2.5 py-1">⑂ —</span>
+        <span id="exRepoLang" class="panel rounded-lg px-2.5 py-1">—</span>
+        <span id="exRepoLicense" class="panel rounded-lg px-2.5 py-1 hidden">—</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnStarRepo" onclick="toggleStar()" class="py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 btn">
+          ☆ Estrelar
+        </button>
+        <button onclick="downloadRepoZip()" class="py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 btn">
+          ⬇ Baixar ZIP
+        </button>
+        <button onclick="openRepoOnGithub()" class="col-span-2 py-2.5 rounded-lg bg-zinc-800 text-sm text-zinc-200 btn">
+          Abrir no GitHub
+        </button>
+      </div>
+
+      <!-- README em destaque -->
+      <div class="panel rounded-xl overflow-hidden">
+        <div class="px-3 py-2 border-b border-zinc-800 flex items-center justify-between gap-2">
+          <span class="text-[11px] mono uppercase tracking-wider text-zinc-500">README</span>
+          <button id="btnTranslateReadme" onclick="toggleReadmeLang()" class="hidden text-[11px] text-amber-400 border border-amber-500/30 rounded px-2 py-0.5 btn">
+            Traduzir
+          </button>
+        </div>
+        <div id="exRepoReadme" class="px-3 py-3 text-[13px] text-zinc-300 leading-relaxed readme-body">
+          Carregando README...
+        </div>
+      </div>
+
+      <!-- Arquivos (secundário) -->
+      <details class="panel rounded-xl overflow-hidden">
+        <summary class="px-3 py-2.5 text-[12px] text-zinc-400 cursor-pointer select-none">
+          Arquivos na raiz
+        </summary>
+        <div id="exRepoFiles" class="px-3 pb-3 space-y-0.5 border-t border-zinc-800"></div>
+      </details>
+    </div>
+  </section>
+
+</main>
+
+<!-- Bottom tab bar -->
+<nav id="tabBar" class="tab-bar">
+  <div class="max-w-lg mx-auto flex">
+    <button type="button" class="tab-btn active" id="tab-meus" onclick="switchTab('meus')">
+      <span class="tab-icon">📦</span>
+      <span>Meus repos</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-explore" onclick="switchTab('explore')">
+      <span class="tab-icon">🔍</span>
+      <span>Explorar</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-settings" onclick="switchTab('settings')">
+      <span class="tab-icon">⚙️</span>
+      <span>Config</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Banner de instalação PWA (acima das abas) -->
+<div id="installBanner" class="fixed left-0 right-0 z-40 hidden border-t border-zinc-800 bg-[#131316]/95 backdrop-blur-md" style="bottom: calc(3.25rem + env(safe-area-inset-bottom));">
+  <div class="max-w-lg mx-auto px-3 py-3 flex items-center gap-3">
+    <div class="flex-1 min-w-0">
+      <div class="text-sm font-medium text-zinc-100">Instalar Deploy Panel</div>
+      <div class="text-[11px] text-zinc-500">Acesso rápido na tela inicial</div>
+    </div>
+    <button onclick="dismissInstallBanner()" class="text-zinc-500 text-xs px-2 py-1.5 btn">Agora não</button>
+    <button onclick="triggerInstall()" class="bg-amber-500 text-black text-xs font-semibold px-3 py-1.5 rounded-lg btn">Instalar</button>
+  </div>
+</div>
+
+<!-- Toast (acima da tab bar) -->
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-lg text-sm mono shadow-xl max-w-[92vw] text-center" style="bottom: calc(4.5rem + env(safe-area-inset-bottom));"></div>
+
+<!-- New file modal -->
+<div id="newFileModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-end sm:items-center justify-center p-4">
+  <div class="panel rounded-xl w-full max-w-sm p-4 space-y-3">
+    <div class="text-sm font-medium text-zinc-100">Novo arquivo</div>
+    <input id="newFileName" placeholder="ex: sw.js ou css/style.css"
+      class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm mono focus:outline-none focus:border-amber-500/50">
+    <div class="flex gap-2">
+      <button onclick="closeNewFileModal()" class="flex-1 py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-300 btn">Cancelar</button>
+      <button onclick="createNewFile()" class="flex-1 py-2.5 rounded-lg bg-amber-500 text-black font-semibold text-sm btn">Criar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Commit message modal -->
+<div id="commitModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-end sm:items-center justify-center p-4">
+  <div class="panel rounded-xl w-full max-w-sm p-4 space-y-3">
+    <div class="text-sm font-medium text-zinc-100">Mensagem do commit</div>
+    <input id="commitMessage" placeholder="Ex: ajustei o header do site"
+      class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500/50"
+      onkeydown="if(event.key==='Enter') doCommit()">
+    <p class="text-[11px] text-zinc-500">Deixe em branco para usar a mensagem automática.</p>
+    <div class="flex gap-2">
+      <button onclick="closeCommitModal()" class="flex-1 py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-300 btn">Cancelar</button>
+      <button onclick="doCommit()" id="btnDoCommit" class="flex-1 py-2.5 rounded-lg bg-amber-500 text-black font-semibold text-sm btn">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<!-- HTML Preview overlay -->
+<div id="previewOverlay" class="fixed inset-0 z-[60] hidden bg-black flex flex-col">
+  <div class="flex items-center gap-2 px-3 h-12 border-b border-zinc-800 bg-[#09090b] shrink-0">
+    <button onclick="closePreview()" class="text-zinc-300 text-lg px-2 btn">←</button>
+    <div class="flex-1 text-[13px] mono text-zinc-200 truncate" id="previewTitle">Prévia</div>
+    <button onclick="closePreview()" class="text-[12px] text-zinc-400 border border-zinc-700 rounded px-2.5 py-1 btn">Fechar</button>
+  </div>
+  <iframe id="previewFrame" class="flex-1 w-full bg-white border-0" sandbox="allow-scripts allow-same-origin"></iframe>
+</div>
+
+<script>
+/* ============================================================
+   STATE + HISTORY (para o botão voltar do celular funcionar)
+   ============================================================ */
+const STORAGE_TOKEN = 'deploy_panel_token_v4';
+const STORAGE_DRAFT_PREFIX = 'deploy_panel_draft_';
+
+const state = {
+  token: localStorage.getItem(STORAGE_TOKEN) || '',
+  user: null,
+  repos: [],
+  filteredRepos: [],
+  currentRepo: null,     // { owner, name, full_name }
+  currentPath: '',       // path da pasta atual
+  currentFile: null,     // { path, sha, content, original }
+  dirty: false,
+  draftTimer: null,      // debounce do auto-save
+  pendingDraft: null,    // rascunho encontrado ao abrir arquivo
+
+  // Explorar
+  exploreQuery: '',
+  exploreResults: [],
+  exploreRepo: null,     // detalhe do repo público
+  exploreStarred: false,
+  readmeOriginalHtml: '',
+  readmeTranslatedHtml: '',
+  readmeIsTranslated: false,
+  readmePlainText: '',
+  descOriginal: '',
+
+  tab: 'meus',           // meus | explore | settings
+  view: 'repos'
+};
+
+function switchTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const tabEl = document.getElementById('tab-' + (tab === 'meus' ? 'meus' : tab === 'explore' ? 'explore' : 'settings'));
+  if (tabEl) tabEl.classList.add('active');
+
+  if (tab === 'meus') {
+    // volta para lista de repos (não destrói navegação interna se quiser — por simplicidade reseta para repos)
+    if (state.view === 'explore' || state.view === 'explore-repo' || state.view === 'settings') {
+      navigate('repos', true);
+    } else if (!['repos','browser','editor'].includes(state.view)) {
+      navigate('repos', true);
+    } else {
+      // já está em meus — só garante view ativa
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const el = document.getElementById('view-' + state.view);
+      if (el) el.classList.add('active');
+      updateHeader();
+    }
+  } else if (tab === 'explore') {
+    if (state.view === 'explore-repo' && state.exploreRepo) {
+      navigate('explore-repo', true);
+    } else {
+      navigate('explore', true);
+      // feed automático na primeira vez
+      if (!state.exploreResults.length) {
+        loadPopularExplore();
+      }
+    }
+  } else if (tab === 'settings') {
+    navigate('settings', true);
+  }
+}
+
+// Pilha de navegação para o botão voltar nativo
+function navigate(view, push = true) {
+  state.view = view;
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  const el = document.getElementById('view-' + view);
+  if (el) el.classList.add('active');
+
+  // sincroniza aba
+  if (view === 'explore' || view === 'explore-repo') {
+    state.tab = 'explore';
+  } else if (view === 'settings') {
+    state.tab = 'settings';
+  } else if (['repos','browser','editor'].includes(view)) {
+    state.tab = 'meus';
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const tabId = state.tab === 'meus' ? 'tab-meus' : state.tab === 'explore' ? 'tab-explore' : 'tab-settings';
+  const tabBtn = document.getElementById(tabId);
+  if (tabBtn) tabBtn.classList.add('active');
+
+  // botão voltar do header
+  const btnBack = document.getElementById('btnBack');
+  const hideBack = view === 'repos' || view === 'settings' || view === 'explore';
+  btnBack.classList.toggle('hidden', hideBack);
+
+  updateHeader();
+
+  if (push) {
+    const url = '#' + view + (state.currentRepo ? '/' + state.currentRepo.name : '') + (state.currentPath ? '/' + state.currentPath : '');
+    history.pushState({
+      view,
+      tab: state.tab,
+      repo: state.currentRepo,
+      path: state.currentPath,
+      file: state.currentFile?.path,
+      exploreRepo: state.exploreRepo ? { full_name: state.exploreRepo.full_name } : null
+    }, '', url);
+  }
+}
+
+function goBack() {
+  // se estiver no editor com alterações, salva rascunho e pergunta
+  if (state.view === 'editor' && state.dirty) {
+    saveDraft();
+    if (!confirm('Você tem alterações não enviadas.\nO rascunho foi salvo neste aparelho.\n\nSair do editor mesmo assim?')) {
+      return;
+    }
+  }
+
+  // prioriza histórico do navegador (funciona com botão do celular)
+  if (history.state && history.state.view) {
+    history.back();
+    return;
+  }
+  // fallback manual
+  if (state.view === 'editor') {
+    state.currentFile = null;
+    state.dirty = false;
+    navigate('browser', false);
+  } else if (state.view === 'browser') {
+    if (state.currentPath) {
+      const parts = state.currentPath.split('/').filter(Boolean);
+      parts.pop();
+      loadPath(parts.join('/'));
+    } else {
+      state.currentRepo = null;
+      navigate('repos', false);
+    }
+  } else if (state.view === 'explore-repo') {
+    state.exploreRepo = null;
+    navigate('explore', false);
+  } else if (state.view === 'settings') {
+    navigate('repos', false);
+  }
+}
+
+window.addEventListener('popstate', (e) => {
+  const s = e.state;
+  if (!s) {
+    state.currentRepo = null;
+    state.currentPath = '';
+    state.currentFile = null;
+    state.exploreRepo = null;
+    navigate('repos', false);
+    return;
+  }
+
+  state.currentRepo = s.repo || null;
+  state.currentPath = s.path || '';
+  if (s.tab) state.tab = s.tab;
+
+  if (s.view === 'editor' && s.file && state.currentRepo) {
+    openFileByPath(s.file);
+  } else if (s.view === 'browser' && state.currentRepo) {
+    navigate('browser', false);
+    loadPath(state.currentPath);
+  } else if (s.view === 'explore-repo' && s.exploreRepo?.full_name) {
+    openExploreRepo(s.exploreRepo.full_name);
+  } else {
+    navigate(s.view || 'repos', false);
+  }
+});
+
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
+function $(id) { return document.getElementById(id); }
+
+function toast(msg, type = 'info') {
+  const el = $('toast');
+  const map = {
+    info: 'bg-zinc-800 text-zinc-200 border border-zinc-700',
+    ok:   'bg-emerald-950 text-emerald-300 border border-emerald-800',
+    err:  'bg-red-950 text-red-300 border border-red-800'
+  };
+  el.className = `fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-lg text-sm mono shadow-xl max-w-[92vw] text-center ${map[type]}`;
+  el.style.bottom = 'calc(4.5rem + env(safe-area-inset-bottom))';
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+function setLed(s) {
+  $('statusLed').className = 'led' + (s ? ' ' + s : '');
+}
+
+function updateHeader() {
+  const title = $('headerTitle');
+  const sub = $('headerSub');
+
+  if (state.view === 'repos') {
+    title.textContent = 'Meus repositórios';
+    sub.textContent = state.user ? `@${state.user.login}` : (state.token ? 'conectado' : 'desconectado');
+  } else if (state.view === 'browser' && state.currentRepo) {
+    title.textContent = state.currentRepo.name;
+    sub.textContent = state.currentPath ? state.currentPath : 'raiz do repositório';
+  } else if (state.view === 'editor' && state.currentFile) {
+    title.textContent = state.currentFile.path.split('/').pop();
+    sub.textContent = state.currentFile.path;
+  } else if (state.view === 'settings') {
+    title.textContent = 'Configurações';
+    sub.textContent = 'token e preferências';
+  } else if (state.view === 'explore') {
+    title.textContent = 'Explorar';
+    sub.textContent = 'repositórios públicos';
+  } else if (state.view === 'explore-repo' && state.exploreRepo) {
+    title.textContent = state.exploreRepo.name;
+    sub.textContent = state.exploreRepo.full_name;
+  }
+}
+
+function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+/* ============================================================
+   TOKEN
+   ============================================================ */
+function updateTokenUI() {
+  const has = !!state.token;
+  $('tokenBadge').textContent = has ? 'ativo' : 'ausente';
+  $('tokenBadge').className = `mono text-[10px] px-2 py-0.5 rounded-full ${has ? 'bg-emerald-950 text-emerald-400' : 'bg-zinc-800 text-zinc-400'}`;
+  $('tokenForm').classList.toggle('hidden', has);
+  $('tokenSaved').classList.toggle('hidden', !has);
+  updateHeader();
+}
+
+function saveToken() {
+  const val = $('tokenInput').value.trim();
+  if (!val) return toast('Cole um token', 'err');
+  state.token = val;
+  localStorage.setItem(STORAGE_TOKEN, val);
+  $('tokenInput').value = '';
+  updateTokenUI();
+  toast('Token salvo', 'ok');
+  loadRepos();
+  navigate('repos');
+}
+
+function clearToken() {
+  state.token = '';
+  state.user = null;
+  state.repos = [];
+  localStorage.removeItem(STORAGE_TOKEN);
+  updateTokenUI();
+  renderRepos();
+  toast('Token removido');
+}
+
+/* ============================================================
+   GITHUB API
+   ============================================================ */
+async function gh(path, options = {}) {
+  if (!state.token) throw new Error('Token não configurado');
+  const resp = await fetch('https://api.github.com' + path, {
+    cache: 'no-store',
+    ...options,
+    headers: {
+      'Authorization': 'Bearer ' + state.token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(options.headers || {})
+    }
+  });
+  if (resp.status === 401) throw new Error('Token inválido ou expirado');
+  if (resp.status === 403) {
+    const left = resp.headers.get('x-ratelimit-remaining');
+    if (left === '0') throw new Error('Limite da API atingido. Tente mais tarde.');
+    throw new Error('Sem permissão (escopo "repo" necessário)');
+  }
+  return resp;
+}
+
+/* ============================================================
+   REPOS
+   ============================================================ */
+async function loadRepos() {
+  if (!state.token) {
+    navigate('settings');
+    toast('Configure o token primeiro', 'err');
+    return;
+  }
+
+  $('reposLoading').classList.remove('hidden');
+  $('reposList').innerHTML = '';
+  $('reposEmpty').classList.add('hidden');
+  $('btnRefreshRepos').disabled = true;
+  setLed('busy');
+
+  try {
+    const userResp = await gh('/user');
+    if (!userResp.ok) throw new Error('Falha ao obter usuário');
+    state.user = await userResp.json();
+
+    let all = [], page = 1;
+    while (page <= 4) {
+      const resp = await gh(`/user/repos?per_page=100&page=${page}&sort=updated&affiliation=owner,collaborator`);
+      if (!resp.ok) throw new Error('Falha ao listar repositórios');
+      const batch = await resp.json();
+      all = all.concat(batch);
+      if (batch.length < 100) break;
+      page++;
+    }
+
+    state.repos = all;
+    state.filteredRepos = all;
+    renderRepos();
+    $('reposCount').textContent = all.length + ' repositório' + (all.length !== 1 ? 's' : '');
+    setLed('ok');
+    setTimeout(() => setLed(''), 1800);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+    $('reposEmpty').classList.remove('hidden');
+  } finally {
+    $('reposLoading').classList.add('hidden');
+    $('btnRefreshRepos').disabled = false;
+  }
+}
+
+function filterRepos() {
+  const q = $('repoSearch').value.trim().toLowerCase();
+  state.filteredRepos = q
+    ? state.repos.filter(r => r.full_name.toLowerCase().includes(q) || (r.description||'').toLowerCase().includes(q))
+    : state.repos;
+  renderRepos();
+}
+
+function renderRepos() {
+  const list = $('reposList');
+  list.innerHTML = '';
+  if (!state.filteredRepos.length) {
+    $('reposEmpty').classList.remove('hidden');
+    return;
+  }
+  $('reposEmpty').classList.add('hidden');
+
+  state.filteredRepos.forEach(repo => {
+    const updated = new Date(repo.updated_at).toLocaleDateString('pt-BR', { day:'2-digit', month:'short' });
+    const card = document.createElement('button');
+    card.className = 'w-full text-left panel rounded-xl p-3.5 btn fade';
+    card.onclick = () => openRepo(repo);
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="font-medium text-zinc-100 text-[14px] truncate">${escapeHtml(repo.name)}</div>
+          <div class="mono text-[11px] text-zinc-500 mt-0.5 truncate">${escapeHtml(repo.full_name)}</div>
+        </div>
+        <div class="text-[10px] text-zinc-600 mono shrink-0">${updated}</div>
+      </div>
+      ${repo.description ? `<p class="text-[12px] text-zinc-500 mt-1.5 line-clamp-2">${escapeHtml(repo.description)}</p>` : ''}
+      <div class="flex gap-3 mt-2 text-[10px] text-zinc-600 mono">
+        ${repo.language ? `<span>${repo.language}</span>` : ''}
+        <span>★ ${repo.stargazers_count}</span>
+        ${repo.private ? '<span class="text-amber-600/80">private</span>' : ''}
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+/* ============================================================
+   BROWSER
+   ============================================================ */
+function openRepo(repo) {
+  state.currentRepo = {
+    owner: repo.owner.login,
+    name: repo.name,
+    full_name: repo.full_name
+  };
+  state.currentPath = '';
+  navigate('browser');
+  loadPath('');
+}
+
+async function loadPath(path) {
+  state.currentPath = path;
+  renderBreadcrumb();
+  $('browserList').innerHTML = '';
+  $('browserLoading').classList.remove('hidden');
+  $('quickDeploy').classList.toggle('hidden', !!path);
+
+  try {
+    const { owner, name } = state.currentRepo;
+    const api = path ? `/repos/${owner}/${name}/contents/${path}` : `/repos/${owner}/${name}/contents`;
+    const resp = await gh(api);
+    if (!resp.ok) throw new Error(resp.status === 404 ? 'Caminho não encontrado' : `Erro ${resp.status}`);
+    let items = await safeJson(resp);
+    if (!Array.isArray(items)) items = items ? [items] : [];
+
+    items.sort((a,b) => {
+      if (a.type === b.type) return a.name.localeCompare(b.name);
+      return a.type === 'dir' ? -1 : 1;
+    });
+    renderBrowser(items);
+  } catch (err) {
+    toast(err.message, 'err');
+  } finally {
+    $('browserLoading').classList.add('hidden');
+  }
+}
+
+function renderBreadcrumb() {
+  const el = $('breadcrumb');
+  const parts = state.currentPath ? state.currentPath.split('/') : [];
+  let html = `<button class="crumb ${parts.length===0?'active':''}" onclick="loadPath('')">${state.currentRepo.name}</button>`;
+  let acc = '';
+  parts.forEach((p, i) => {
+    acc += (acc ? '/' : '') + p;
+    const isLast = i === parts.length - 1;
+    html += ` <span class="text-zinc-700">/</span> <button class="crumb ${isLast?'active':''}" onclick="loadPath('${acc}')">${escapeHtml(p)}</button>`;
+  });
+  el.innerHTML = html;
+}
+
+function renderBrowser(items) {
+  const list = $('browserList');
+  list.innerHTML = '';
+  if (!items.length) {
+    list.innerHTML = `<div class="text-center py-12 text-zinc-500 text-sm">Pasta vazia</div>`;
+    return;
+  }
+
+  items.forEach(item => {
+    const isDir = item.type === 'dir';
+    const row = document.createElement('button');
+    row.className = 'row w-full flex items-center gap-3 px-2.5 py-3 rounded-lg text-left btn fade';
+    row.onclick = () => isDir ? loadPath(item.path) : openFile(item);
+
+    const sizeText = !isDir && item.size != null ? formatSize(item.size) : '';
+    row.innerHTML = `
+      <span class="text-base w-6 text-center shrink-0">${isDir ? '📁' : fileIcon(item.name)}</span>
+      <div class="min-w-0 flex-1">
+        <div class="text-[13px] ${isDir ? 'font-medium text-zinc-100' : 'mono text-zinc-200'} truncate">${escapeHtml(item.name)}</div>
+        ${sizeText ? `<div class="text-[10px] text-zinc-600 mono">${sizeText}</div>` : ''}
+      </div>
+      ${isDir ? '<span class="text-zinc-600 text-sm">›</span>' : ''}`;
+    list.appendChild(row);
+  });
+}
+
+function fileIcon(name) {
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  const map = {
+    html:'🟧', htm:'🟧', js:'🟨', mjs:'🟨', css:'🟦', scss:'🟦',
+    json:'🟪', md:'📝', txt:'📄', png:'🖼️', jpg:'🖼️', svg:'🖼️',
+    pdf:'📕', zip:'📦'
+  };
+  return map[ext] || '📄';
+}
+
+/* ============================================================
+   UPLOAD
+   Dois inputs separados (normal + forçar index.html)
+   para não perder o nome no Android enquanto o usuário escolhe o arquivo.
+   ============================================================ */
+async function handleUpload(e, forceName) {
+  const file = e.target.files[0];
+  e.target.value = ''; // limpa para poder escolher o mesmo arquivo de novo
+  if (!file) return;
+  if (!state.currentRepo) return toast('Entre em um repositório primeiro', 'err');
+
+  let targetPath;
+  if (forceName) {
+    // força o nome (ex: sempre index.html), independente do nome original
+    targetPath = forceName;
+  } else {
+    const base = state.currentPath ? state.currentPath + '/' : '';
+    targetPath = base + file.name;
+  }
+
+  const msg = forceName
+    ? `Enviar o arquivo\n"${file.name}"\n\ncomo\n${targetPath}\n\nContinuar?`
+    : `Enviar "${file.name}" como:\n${targetPath}\n\nContinuar?`;
+
+  if (!confirm(msg)) return;
+
+  setLed('busy');
+  toast('Enviando...');
+
+  try {
+    const content = await file.text();
+    await putFile(targetPath, content);
+    const okMsg = targetPath === 'index.html'
+      ? 'index.html atualizado + backup salvo'
+      : (forceName ? `Enviado como ${forceName}` : 'Arquivo enviado com sucesso');
+    toast(okMsg, 'ok');
+    setLed('ok');
+    loadPath(state.currentPath); // refresh
+    setTimeout(() => setLed(''), 2000);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  }
+}
+
+/* ============================================================
+   NEW FILE
+   ============================================================ */
+function startNewFile() {
+  $('newFileName').value = state.currentPath ? state.currentPath + '/' : '';
+  $('newFileModal').classList.remove('hidden');
+  setTimeout(() => $('newFileName').focus(), 100);
+}
+
+function closeNewFileModal() {
+  $('newFileModal').classList.add('hidden');
+}
+
+function createNewFile() {
+  let name = $('newFileName').value.trim();
+  if (!name) return toast('Digite o nome do arquivo', 'err');
+  // se o usuário não colocou path, usa a pasta atual
+  if (!name.includes('/') && state.currentPath) {
+    name = state.currentPath + '/' + name;
+  }
+  closeNewFileModal();
+
+  state.currentFile = {
+    path: name,
+    sha: null,
+    content: '',
+    original: ''
+  };
+  state.dirty = true;
+  openEditorUI();
+}
+
+/* ============================================================
+   FILE + EDITOR
+   ============================================================ */
+async function openFileByPath(path) {
+  try {
+    const { owner, name } = state.currentRepo;
+    const resp = await gh(`/repos/${owner}/${name}/contents/${path}`);
+    if (resp.status === 404) {
+      state.currentFile = { path, sha: null, content: '', original: '' };
+      state.dirty = false;
+      openEditorUI();
+      return;
+    }
+    if (!resp.ok) throw new Error(`Erro ${resp.status}`);
+    const meta = await resp.json();
+    await openFile(meta);
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
+async function openFile(item) {
+  if (item.size > 1_800_000) return toast('Arquivo muito grande para o celular', 'err');
+
+  setLed('busy');
+  try {
+    const { owner, name } = state.currentRepo;
+    const resp = await gh(`/repos/${owner}/${name}/contents/${item.path}`, {
+      headers: { 'Accept': 'application/vnd.github.raw+json' }
+    });
+    if (!resp.ok) throw new Error('Falha ao carregar');
+
+    const ct = resp.headers.get('content-type') || '';
+    if (ct.includes('image/') || ct.includes('octet-stream')) {
+      toast('Arquivo binário não pode ser editado aqui', 'err');
+      setLed('');
+      return;
+    }
+
+    const text = await resp.text();
+    state.currentFile = {
+      path: item.path,
+      sha: item.sha,
+      content: text,
+      original: text
+    };
+    state.dirty = false;
+    openEditorUI();
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  }
+}
+
+function draftKey(path) {
+  if (!state.currentRepo || !path) return null;
+  return STORAGE_DRAFT_PREFIX + state.currentRepo.full_name + '::' + path;
+}
+
+function saveDraft() {
+  if (!state.currentFile) return;
+  const key = draftKey(state.currentFile.path);
+  if (!key) return;
+  try {
+    if (state.dirty) {
+      localStorage.setItem(key, JSON.stringify({
+        content: state.currentFile.content,
+        savedAt: Date.now()
+      }));
+    } else {
+      localStorage.removeItem(key);
+    }
+  } catch (_) {}
+}
+
+function loadDraft(path) {
+  const key = draftKey(path);
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (_) {
+    return null;
+  }
+}
+
+function clearDraft(path) {
+  const key = draftKey(path);
+  if (key) localStorage.removeItem(key);
+}
+
+function openEditorUI() {
+  const f = state.currentFile;
+  $('editorFileName').textContent = f.path.split('/').pop();
+  $('editorFilePath').textContent = f.path;
+  $('codeEditor').value = f.content;
+  $('editorMeta').textContent = formatSize(new Blob([f.content]).size);
+  $('editorDirty').classList.toggle('hidden', !state.dirty);
+
+  // botão de prévia só para HTML
+  const isHtml = /\.(html?|htm)$/i.test(f.path);
+  $('btnPreview').classList.toggle('hidden', !isHtml);
+
+  // Arquivo dentro de /backup → mostra "Restaurar" em vez de "Commit"
+  const isBackup = f.path.startsWith('backup/');
+  $('btnCommit').classList.toggle('hidden', isBackup);
+  $('btnRestore').classList.toggle('hidden', !isBackup);
+
+  // verifica rascunho
+  state.pendingDraft = null;
+  $('draftBanner').classList.add('hidden');
+  const draft = loadDraft(f.path);
+  if (draft && draft.content && draft.content !== f.content) {
+    state.pendingDraft = draft;
+    $('draftBanner').classList.remove('hidden');
+  }
+
+  navigate('editor');
+}
+
+function onEditorInput() {
+  if (!state.currentFile) return;
+  state.currentFile.content = $('codeEditor').value;
+  state.dirty = state.currentFile.content !== state.currentFile.original;
+  $('editorDirty').classList.toggle('hidden', !state.dirty);
+  $('editorMeta').textContent = formatSize(new Blob([state.currentFile.content]).size);
+
+  // auto-save com debounce (1.2s)
+  clearTimeout(state.draftTimer);
+  state.draftTimer = setTimeout(saveDraft, 1200);
+}
+
+function restoreDraft() {
+  if (!state.pendingDraft || !state.currentFile) return;
+  state.currentFile.content = state.pendingDraft.content;
+  $('codeEditor').value = state.pendingDraft.content;
+  state.dirty = state.currentFile.content !== state.currentFile.original;
+  $('editorDirty').classList.toggle('hidden', !state.dirty);
+  $('editorMeta').textContent = formatSize(new Blob([state.currentFile.content]).size);
+  $('draftBanner').classList.add('hidden');
+  state.pendingDraft = null;
+  toast('Rascunho restaurado', 'ok');
+}
+
+function discardDraft() {
+  if (!state.currentFile) return;
+  clearDraft(state.currentFile.path);
+  $('draftBanner').classList.add('hidden');
+  state.pendingDraft = null;
+  toast('Rascunho descartado', 'ok');
+}
+
+async function reloadFile() {
+  if (!state.currentFile) return;
+  if (state.dirty && !confirm('Descartar alterações e recarregar?')) return;
+  clearDraft(state.currentFile.path);
+  await openFileByPath(state.currentFile.path);
+  toast('Recarregado', 'ok');
+}
+
+/* ---- Commit com mensagem ---- */
+function openCommitModal() {
+  if (!state.currentFile) return;
+  if (!state.dirty && state.currentFile.sha) return toast('Nenhuma alteração');
+  $('commitMessage').value = '';
+  $('commitModal').classList.remove('hidden');
+  setTimeout(() => $('commitMessage').focus(), 80);
+}
+
+function closeCommitModal() {
+  $('commitModal').classList.add('hidden');
+}
+
+async function doCommit() {
+  if (!state.currentFile) return;
+  const msg = $('commitMessage').value.trim();
+  closeCommitModal();
+
+  const btn = $('btnCommit');
+  const btnDo = $('btnDoCommit');
+  btn.disabled = true;
+  btnDo.disabled = true;
+  btn.textContent = 'Enviando...';
+  setLed('busy');
+
+  try {
+    await putFile(state.currentFile.path, state.currentFile.content, state.currentFile.sha, msg);
+    state.currentFile.original = state.currentFile.content;
+    state.dirty = false;
+    $('editorDirty').classList.add('hidden');
+    clearDraft(state.currentFile.path);
+    setLed('ok');
+    const okMsg = state.currentFile.path === 'index.html'
+      ? 'Commit ok + backup salvo em /backup'
+      : 'Commit feito com sucesso';
+    toast(okMsg, 'ok');
+    setTimeout(() => setLed(''), 2000);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btnDo.disabled = false;
+    btn.textContent = 'Commit';
+  }
+}
+
+/* ---- Prévia HTML ---- */
+function previewHtml() {
+  if (!state.currentFile) return;
+  const html = state.currentFile.content || '';
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  $('previewTitle').textContent = state.currentFile.path.split('/').pop();
+  const frame = $('previewFrame');
+  frame.src = url;
+  $('previewOverlay').classList.remove('hidden');
+  // libera o blob depois de um tempo
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function closePreview() {
+  $('previewOverlay').classList.add('hidden');
+  $('previewFrame').src = 'about:blank';
+}
+
+/* ---- Restaurar backup como index.html da raiz ---- */
+async function restoreBackupAsIndex() {
+  if (!state.currentFile || !state.currentRepo) return;
+  if (!state.currentFile.path.startsWith('backup/')) {
+    return toast('Só funciona com arquivos da pasta backup', 'err');
+  }
+
+  const backupName = state.currentFile.path.split('/').pop();
+  if (!confirm(
+    `Restaurar esta versão?\n\n` +
+    `"${backupName}"\n\n` +
+    `→ vai substituir o index.html da raiz\n` +
+    `→ a versão com erro será descartada\n\n` +
+    `Continuar?`
+  )) return;
+
+  const btn = $('btnRestore');
+  btn.disabled = true;
+  btn.textContent = 'Restaurando...';
+  setLed('busy');
+
+  try {
+    // skipBackup = true → não guarda a versão com erro
+    await putFile(
+      'index.html',
+      state.currentFile.content,
+      null,
+      `Restaurado de ${backupName} · Deploy Panel`,
+      true  // skipBackup
+    );
+
+    setLed('ok');
+    toast('Versão restaurada! index.html atualizado', 'ok');
+
+    // volta para a raiz do repositório
+    state.currentFile = null;
+    state.dirty = false;
+    state.currentPath = '';
+    navigate('browser', false);
+    loadPath('');
+    setTimeout(() => setLed(''), 2000);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Restaurar';
+  }
+}
+
+/* ---- Excluir arquivo ---- */
+async function deleteCurrentFile() {
+  if (!state.currentFile || !state.currentRepo) return;
+  const path = state.currentFile.path;
+  const name = path.split('/').pop();
+
+  if (!confirm(`Excluir permanentemente\n"${name}"\n\nEssa ação não pode ser desfeita.`)) return;
+
+  setLed('busy');
+  try {
+    const { owner, name: repo } = state.currentRepo;
+    let sha = state.currentFile.sha;
+
+    // se não tiver sha (arquivo novo), tenta buscar
+    if (!sha) {
+      const getResp = await gh(`/repos/${owner}/${repo}/contents/${path}`);
+      if (getResp.status === 200) {
+        const data = await getResp.json();
+        sha = data.sha;
+      } else {
+        // arquivo ainda não existe no remoto → só fecha o editor
+        clearDraft(path);
+        state.currentFile = null;
+        state.dirty = false;
+        navigate('browser');
+        loadPath(state.currentPath);
+        toast('Arquivo descartado', 'ok');
+        setLed('');
+        return;
+      }
+    }
+
+    const resp = await gh(`/repos/${owner}/${repo}/contents/${path}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `Delete ${path} · Deploy Panel`,
+        sha
+      })
+    });
+
+    if (resp.status !== 200 && resp.status !== 204) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || `Erro ${resp.status}`);
+    }
+
+    clearDraft(path);
+    state.currentFile = null;
+    state.dirty = false;
+    setLed('ok');
+    toast(`"${name}" excluído`, 'ok');
+    navigate('browser');
+    loadPath(state.currentPath);
+    setTimeout(() => setLed(''), 2000);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  }
+}
+
+/* ============================================================
+   CORE PUT (usado por commit e por upload)
+   + backup automático do index.html da raiz
+   ============================================================ */
+
+/** Antes de sobrescrever o index.html da raiz:
+ *  1) apaga backups antigos da pasta backup/
+ *  2) salva só a versão atual como backup/index-anterior.html
+ */
+/** Lê JSON da resposta com segurança (evita erro de HTML virar JSON) */
+async function safeJson(resp) {
+  const text = await resp.text();
+  if (!text || !text.trim()) return null;
+  const t = text.trim();
+  if (t[0] !== '{' && t[0] !== '[') {
+    throw new Error('Resposta inválida da API (não é JSON)');
+  }
+  try {
+    return JSON.parse(text);
+  } catch (_) {
+    throw new Error('Resposta inválida da API (JSON quebrado)');
+  }
+}
+
+/** Codifica texto em base64 (UTF-8) de forma segura */
+function toBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function fromBase64(b64) {
+  const bin = atob((b64 || '').replace(/\n/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+async function backupCurrentIndexIfNeeded(targetPath) {
+  if (targetPath !== 'index.html') return;
+
+  const { owner, name } = state.currentRepo;
+
+  try {
+    // 1) lê o index.html atual via API JSON (não raw — evita HTML virar erro)
+    const resp = await gh(`/repos/${owner}/${name}/contents/index.html`);
+
+    if (resp.status === 404) return; // ainda não existe
+    if (!resp.ok) {
+      console.warn('[backup] não conseguiu ler index.html:', resp.status);
+      return;
+    }
+
+    const meta = await safeJson(resp);
+    if (!meta || !meta.content) return;
+
+    const currentContent = fromBase64(meta.content);
+    if (!currentContent || !currentContent.trim()) return;
+
+    // 2) lista a pasta backup/ e apaga arquivos antigos
+    try {
+      const listResp = await gh(`/repos/${owner}/${name}/contents/backup`);
+      if (listResp.status === 200) {
+        const items = await safeJson(listResp);
+        const files = Array.isArray(items) ? items : (items ? [items] : []);
+        for (const file of files) {
+          if (!file || file.type !== 'file' || !file.sha) continue;
+          try {
+            await gh(`/repos/${owner}/${name}/contents/${file.path}`, {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: `Limpa backup antigo · Deploy Panel`,
+                sha: file.sha
+              })
+            });
+          } catch (_) {}
+        }
+      }
+    } catch (_) {
+      // pasta ainda não existe → ok
+    }
+
+    // 3) grava só o backup mais recente (nome fixo)
+    const backupPath = 'backup/index-anterior.html';
+
+    let existingSha = null;
+    try {
+      const check = await gh(`/repos/${owner}/${name}/contents/${backupPath}`);
+      if (check.status === 200) {
+        const data = await safeJson(check);
+        existingSha = data?.sha || null;
+      }
+    } catch (_) {}
+
+    const body = {
+      message: `Backup automático antes de atualizar index.html · Deploy Panel`,
+      content: toBase64(currentContent)
+    };
+    if (existingSha) body.sha = existingSha;
+
+    const putResp = await gh(`/repos/${owner}/${name}/contents/${backupPath}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    if (putResp.status !== 200 && putResp.status !== 201) {
+      let errMsg = putResp.status;
+      try {
+        const err = await safeJson(putResp);
+        if (err?.message) errMsg = err.message;
+      } catch (_) {}
+      console.warn('[backup] falhou:', errMsg);
+      toast('Aviso: não consegui fazer o backup automático', 'err');
+    } else {
+      console.log('[backup] salvo em', backupPath);
+    }
+  } catch (err) {
+    console.warn('[backup] erro:', err);
+    // não bloqueia o upload principal
+  }
+}
+
+async function putFile(path, content, knownSha = null, message = null, skipBackup = false) {
+  const { owner, name } = state.currentRepo;
+
+  // 1) Backup automático se for o index.html da raiz (exceto quando está restaurando)
+  if (path === 'index.html' && !skipBackup) {
+    toast('Fazendo backup da versão atual...');
+    await backupCurrentIndexIfNeeded(path);
+  }
+
+  // 2) Descobre o SHA se não veio
+  let sha = knownSha;
+  if (sha === null) {
+    const getResp = await gh(`/repos/${owner}/${name}/contents/${path}`);
+    if (getResp.status === 200) {
+      const data = await safeJson(getResp);
+      sha = data?.sha || null;
+    } else if (getResp.status !== 404) {
+      let errMsg = `Erro ao verificar arquivo (${getResp.status})`;
+      try {
+        const err = await safeJson(getResp);
+        if (err?.message) errMsg = err.message;
+      } catch (_) {}
+      throw new Error(errMsg);
+    }
+  }
+
+  // 3) Envia o arquivo novo
+  const body = {
+    message: (message && message.trim()) || `Update ${path} · Deploy Panel`,
+    content: toBase64(content)
+  };
+  if (sha) body.sha = sha;
+
+  const resp = await gh(`/repos/${owner}/${name}/contents/${path}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (resp.status !== 200 && resp.status !== 201) {
+    let errMsg = `Erro ${resp.status}`;
+    try {
+      const err = await safeJson(resp);
+      if (err?.message) errMsg = err.message;
+    } catch (_) {}
+    throw new Error(errMsg);
+  }
+
+  // atualiza sha local se estiver editando esse arquivo
+  if (state.currentFile && state.currentFile.path === path) {
+    try {
+      const result = await safeJson(resp);
+      state.currentFile.sha = result?.content?.sha || state.currentFile.sha;
+    } catch (_) {}
+  }
+
+  return resp;
+}
+
+/* ============================================================
+   EXPLORAR — busca pública, detalhe, star, ZIP
+   ============================================================ */
+function quickExplore(q) {
+  $('exploreSearch').value = q;
+  searchExplore();
+}
+
+// cache de traduções das descrições do feed
+const descCache = {};
+
+async function runExploreSearch(q, subtitle, sort = 'stars') {
+  if (!state.token) {
+    toast('Configure o token em Config primeiro', 'err');
+    switchTab('settings');
+    return;
+  }
+
+  state.exploreQuery = q;
+  if ($('exploreSubtitle')) $('exploreSubtitle').textContent = subtitle || ('Resultados · ' + q);
+  $('exploreLoading').classList.remove('hidden');
+  $('exploreEmpty').classList.add('hidden');
+  $('exploreList').innerHTML = '';
+  setLed('busy');
+
+  try {
+    // página aleatória 1–3 para variar o feed
+    const page = 1 + Math.floor(Math.random() * 3);
+    const resp = await gh(
+      `/search/repositories?q=${encodeURIComponent(q)}&sort=${sort}&order=desc&per_page=25&page=${page}`
+    );
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || `Erro ${resp.status}`);
+    }
+    const data = await resp.json();
+    state.exploreResults = data.items || [];
+    renderExploreResults();
+    // traduz descrições em segundo plano
+    translateFeedDescriptions();
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+    $('exploreEmpty').textContent = 'Falha ao carregar projetos';
+    $('exploreEmpty').classList.remove('hidden');
+  } finally {
+    $('exploreLoading').classList.add('hidden');
+  }
+}
+
+// feeds variados (não fica sempre a mesma lista)
+const FEED_MODES = [
+  { q: 'stars:>15000', sort: 'stars', label: 'Populares no GitHub' },
+  { q: 'stars:>5000 pushed:>' + daysAgo(14), sort: 'updated', label: 'Atualizados recentemente' },
+  { q: 'stars:>3000 created:>' + daysAgo(90), sort: 'stars', label: 'Em alta (últimos meses)' },
+  { q: 'topic:awesome stars:>1000', sort: 'stars', label: 'Listas Awesome' },
+  { q: 'topic:pwa stars:>500', sort: 'updated', label: 'PWA em destaque' }
+];
+let feedModeIndex = 0;
+
+function daysAgo(n) {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+
+function loadPopularExplore() {
+  $('exploreSearch').value = '';
+  const mode = FEED_MODES[feedModeIndex % FEED_MODES.length];
+  feedModeIndex++;
+  return runExploreSearch(mode.q, mode.label + ' · role para ver', mode.sort);
+}
+
+function searchExplore() {
+  const q = ($('exploreSearch').value || '').trim();
+  if (!q) {
+    loadPopularExplore();
+    return;
+  }
+  runExploreSearch(q, 'Busca · ' + q, 'stars');
+}
+
+function renderExploreResults() {
+  const list = $('exploreList');
+  list.innerHTML = '';
+  if (!state.exploreResults.length) {
+    $('exploreEmpty').textContent = 'Nenhum repositório encontrado';
+    $('exploreEmpty').classList.remove('hidden');
+    return;
+  }
+  $('exploreEmpty').classList.add('hidden');
+
+  state.exploreResults.forEach((repo, idx) => {
+    const row = document.createElement('button');
+    row.className = 'row w-full text-left panel rounded-xl p-3 btn fade';
+    row.onclick = () => openExploreRepo(repo.full_name);
+    const original = repo.description || '';
+    const cached = original ? descCache[original] : null;
+    const desc = cached
+      ? escapeHtml(cached).slice(0, 140)
+      : (original ? escapeHtml(original).slice(0, 140) : '<span class="text-zinc-600">Sem descrição</span>');
+    row.innerHTML = `
+      <div class="flex items-start gap-3">
+        <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-9 h-9 rounded-lg bg-zinc-800 shrink-0" alt="">
+        <div class="min-w-0 flex-1">
+          <div class="text-[13px] font-medium text-zinc-100 truncate">${escapeHtml(repo.full_name)}</div>
+          <div class="text-[11px] text-zinc-500 mt-0.5 line-clamp-2" data-desc-idx="${idx}">${desc}</div>
+          <div class="flex flex-wrap gap-2 mt-1.5 text-[10px] mono text-zinc-500">
+            <span>★ ${repo.stargazers_count?.toLocaleString('pt-BR') || 0}</span>
+            ${repo.language ? `<span>${escapeHtml(repo.language)}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    list.appendChild(row);
+  });
+}
+
+/** Traduz descrições do feed (em segundo plano, com cache) */
+async function translateFeedDescriptions() {
+  for (let i = 0; i < state.exploreResults.length; i++) {
+    const repo = state.exploreResults[i];
+    const original = (repo.description || '').trim();
+    if (!original) continue;
+    if (descCache[original]) {
+      const el = document.querySelector(`[data-desc-idx="${i}"]`);
+      if (el) el.textContent = descCache[original].slice(0, 140);
+      continue;
+    }
+    try {
+      const pt = await translateToPt(original.slice(0, 400));
+      if (pt && pt !== original) {
+        descCache[original] = pt;
+        const el = document.querySelector(`[data-desc-idx="${i}"]`);
+        if (el) el.textContent = pt.slice(0, 140);
+      }
+    } catch (_) {}
+  }
+}
+
+/** Ajusta imagens/links relativos no HTML do README */
+function fixReadmeUrls(html, fullName, defaultBranch) {
+  const branch = defaultBranch || 'main';
+  const rawBase = `https://raw.githubusercontent.com/${fullName}/${branch}/`;
+  const blobBase = `https://github.com/${fullName}/blob/${branch}/`;
+
+  html = html.replace(/(<img[^>]+src=["'])(?!https?:|data:)([^"']+)(["'])/gi, (_, a, src, b) => {
+    const clean = src.replace(/^\.?\//, '');
+    return a + rawBase + clean + b;
+  });
+  html = html.replace(/(<a[^>]+href=["'])(?!https?:|mailto:|#)([^"']+)(["'])/gi, (_, a, href, b) => {
+    const clean = href.replace(/^\.?\//, '');
+    return a + blobBase + clean + b;
+  });
+  html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
+  return html;
+}
+
+/** Busca README já renderizado pelo GitHub (HTML) — melhor qualidade */
+async function fetchReadmeHtml(fullName, defaultBranch) {
+  try {
+    const resp = await gh(`/repos/${fullName}/readme`, {
+      headers: { 'Accept': 'application/vnd.github.html' }
+    });
+    if (resp.ok) {
+      let html = await resp.text();
+      if (html && html.includes('<')) {
+        return fixReadmeUrls(html, fullName, defaultBranch);
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+/** Renderiza markdown via API (fallback / tradução) */
+async function renderReadmeHtml(md, fullName, defaultBranch) {
+  if (!md) return '<p class="text-zinc-500">Este repositório não tem README.</p>';
+
+  // READMEs enormes (tipo public-apis) — manda só o começo para não falhar
+  const text = md.length > 100000 ? md.slice(0, 100000) + '\n\n_(README truncado na visualização)_' : md;
+
+  let html = '';
+  try {
+    const resp = await gh('/markdown', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, mode: 'gfm', context: fullName })
+    });
+    if (resp.ok) html = await resp.text();
+  } catch (_) {}
+
+  if (!html || !html.includes('<')) {
+    html = '<pre style="white-space:pre-wrap;font-size:12px">' + escapeHtml(md.slice(0, 15000)) + '</pre>';
+  }
+
+  return fixReadmeUrls(html, fullName, defaultBranch);
+}
+
+/** Traduz texto EN→PT em pedaços (API gratuita MyMemory) */
+async function translateToPt(text) {
+  if (!text || !text.trim()) return text;
+  const chunks = [];
+  const max = 450;
+  let rest = text;
+  while (rest.length) {
+    if (rest.length <= max) {
+      chunks.push(rest);
+      break;
+    }
+    let cut = rest.lastIndexOf(' ', max);
+    if (cut < 100) cut = max;
+    chunks.push(rest.slice(0, cut));
+    rest = rest.slice(cut).trimStart();
+  }
+
+  const out = [];
+  for (const chunk of chunks) {
+    try {
+      const url = 'https://api.mymemory.translated.net/get?q=' +
+        encodeURIComponent(chunk) + '&langpair=en|pt';
+      const r = await fetch(url);
+      const data = await r.json();
+      out.push(data?.responseData?.translatedText || chunk);
+    } catch (_) {
+      out.push(chunk);
+    }
+  }
+  return out.join(' ');
+}
+
+async function toggleReadmeLang() {
+  const btn = $('btnTranslateReadme');
+  if (!state.readmeOriginalHtml) return;
+
+  if (state.readmeIsTranslated) {
+    $('exRepoReadme').innerHTML = state.readmeOriginalHtml;
+    if (state.descOriginal) $('exRepoDesc').textContent = state.descOriginal;
+    state.readmeIsTranslated = false;
+    btn.textContent = 'Traduzir';
+    return;
+  }
+
+  // já tem tradução em cache?
+  if (state.readmeTranslatedHtml) {
+    $('exRepoReadme').innerHTML = state.readmeTranslatedHtml;
+    state.readmeIsTranslated = true;
+    btn.textContent = 'Ver original';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Traduzindo...';
+  toast('Traduzindo README...');
+  try {
+    // traduz descrição
+    if (state.descOriginal) {
+      const td = await translateToPt(state.descOriginal);
+      $('exRepoDesc').textContent = td;
+    }
+    // traduz texto puro do README e re-renderiza
+    const translatedMd = await translateToPt(state.readmePlainText.slice(0, 8000));
+    const full = state.exploreRepo.full_name;
+    const branch = state.exploreRepo.default_branch || 'main';
+    const html = await renderReadmeHtml(translatedMd, full, branch);
+    state.readmeTranslatedHtml = html;
+    $('exRepoReadme').innerHTML = html;
+    state.readmeIsTranslated = true;
+    btn.textContent = 'Ver original';
+    toast('Traduzido para português', 'ok');
+  } catch (err) {
+    toast('Não consegui traduzir agora', 'err');
+    btn.textContent = 'Traduzir';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function openExploreRepo(fullName) {
+  if (!state.token) {
+    toast('Configure o token em Config', 'err');
+    return;
+  }
+  navigate('explore-repo');
+  $('exploreRepoLoading').classList.remove('hidden');
+  $('exploreRepoContent').classList.add('hidden');
+  $('exRepoReadme').innerHTML = '<span class="text-zinc-500">Carregando README...</span>';
+  state.readmeOriginalHtml = '';
+  state.readmeTranslatedHtml = '';
+  state.readmeIsTranslated = false;
+  state.readmePlainText = '';
+  state.descOriginal = '';
+  const btnTr = $('btnTranslateReadme');
+  if (btnTr) {
+    btnTr.classList.add('hidden');
+    btnTr.textContent = 'Traduzir';
+    btnTr.disabled = false;
+  }
+  setLed('busy');
+
+  try {
+    const resp = await gh(`/repos/${fullName}`);
+    if (!resp.ok) throw new Error('Repositório não encontrado');
+    const repo = await resp.json();
+    state.exploreRepo = repo;
+
+    // starred?
+    let starred = false;
+    try {
+      const starResp = await gh(`/user/starred/${fullName}`);
+      starred = starResp.status === 204;
+    } catch (_) {}
+    state.exploreStarred = starred;
+
+    // README: preferir HTML pronto do GitHub (evita “código cru”)
+    let readmeMd = '';
+    let readmeHtml = await fetchReadmeHtml(fullName, repo.default_branch || 'main');
+
+    try {
+      const rm = await gh(`/repos/${fullName}/readme`);
+      if (rm.ok) {
+        const rmData = await rm.json();
+        if (rmData.content) readmeMd = fromBase64(rmData.content);
+      }
+    } catch (_) {}
+
+    if (!readmeHtml && readmeMd) {
+      readmeHtml = await renderReadmeHtml(readmeMd, fullName, repo.default_branch || 'main');
+    }
+
+    // arquivos da raiz (secundário)
+    let files = [];
+    try {
+      const filesResp = await gh(`/repos/${fullName}/contents`);
+      if (filesResp.ok) {
+        const items = await filesResp.json();
+        files = Array.isArray(items) ? items : [];
+        files.sort((a, b) => {
+          if (a.type === b.type) return a.name.localeCompare(b.name);
+          return a.type === 'dir' ? -1 : 1;
+        });
+      }
+    } catch (_) {}
+
+    // preenche UI
+    $('exRepoAvatar').src = repo.owner?.avatar_url || '';
+    $('exRepoName').textContent = repo.name;
+    $('exRepoOwner').textContent = repo.full_name;
+    state.descOriginal = repo.description || 'Sem descrição';
+    $('exRepoDesc').textContent = state.descOriginal;
+    $('exRepoStars').textContent = `★ ${(repo.stargazers_count || 0).toLocaleString('pt-BR')}`;
+    $('exRepoForks').textContent = `⑂ ${(repo.forks_count || 0).toLocaleString('pt-BR')}`;
+    $('exRepoLang').textContent = repo.language || '—';
+    if (repo.license?.spdx_id) {
+      $('exRepoLicense').textContent = repo.license.spdx_id;
+      $('exRepoLicense').classList.remove('hidden');
+    } else {
+      $('exRepoLicense').classList.add('hidden');
+    }
+    updateStarButton();
+
+    if (readmeHtml) {
+      state.readmePlainText = readmeMd || '';
+      state.readmeOriginalHtml = readmeHtml;
+      $('exRepoReadme').innerHTML = readmeHtml;
+      if (btnTr && readmeMd) btnTr.classList.remove('hidden');
+    } else {
+      $('exRepoReadme').innerHTML = '<p class="text-zinc-500">Este repositório não tem README.</p>';
+    }
+
+    const filesEl = $('exRepoFiles');
+    filesEl.innerHTML = '';
+    if (!files.length) {
+      filesEl.innerHTML = `<div class="text-[12px] text-zinc-500 py-2">Pasta vazia ou inacessível</div>`;
+    } else {
+      files.slice(0, 50).forEach(f => {
+        const isDir = f.type === 'dir';
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 px-1 py-2 text-[12px]';
+        row.innerHTML = `
+          <span class="w-5 text-center">${isDir ? '📁' : fileIcon(f.name)}</span>
+          <span class="mono text-zinc-300 truncate flex-1">${escapeHtml(f.name)}</span>
+          <span class="text-[10px] text-zinc-600 mono">${!isDir && f.size != null ? formatSize(f.size) : ''}</span>`;
+        filesEl.appendChild(row);
+      });
+    }
+
+    $('exploreRepoLoading').classList.add('hidden');
+    $('exploreRepoContent').classList.remove('hidden');
+    updateHeader();
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+    navigate('explore', false);
+  }
+}
+
+function updateStarButton() {
+  const btn = $('btnStarRepo');
+  if (!btn) return;
+  if (state.exploreStarred) {
+    btn.textContent = '★ Estrelado';
+    btn.className = 'py-2.5 rounded-lg border border-amber-500/40 text-sm text-amber-400 btn';
+  } else {
+    btn.textContent = '☆ Estrelar';
+    btn.className = 'py-2.5 rounded-lg border border-zinc-700 text-sm text-zinc-200 btn';
+  }
+}
+
+async function toggleStar() {
+  if (!state.exploreRepo || !state.token) return;
+  const full = state.exploreRepo.full_name;
+  const btn = $('btnStarRepo');
+  btn.disabled = true;
+  setLed('busy');
+  try {
+    if (state.exploreStarred) {
+      const resp = await gh(`/user/starred/${full}`, { method: 'DELETE' });
+      if (resp.status !== 204 && resp.status !== 200) throw new Error('Falha ao remover estrela');
+      state.exploreStarred = false;
+      toast('Estrela removida', 'ok');
+    } else {
+      const resp = await gh(`/user/starred/${full}`, {
+        method: 'PUT',
+        body: ''
+      });
+      if (resp.status !== 204 && resp.status !== 200) throw new Error('Falha ao estrelar');
+      state.exploreStarred = true;
+      toast('Repositório estrelado', 'ok');
+    }
+    updateStarButton();
+    setLed('ok');
+    setTimeout(() => setLed(''), 1500);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function downloadRepoZip() {
+  if (!state.exploreRepo) return;
+  const branch = state.exploreRepo.default_branch || 'main';
+  const url = `https://github.com/${state.exploreRepo.full_name}/archive/refs/heads/${branch}.zip`;
+  toast('Abrindo download do ZIP…', 'ok');
+  window.open(url, '_blank');
+}
+
+function openRepoOnGithub() {
+  if (!state.exploreRepo) return;
+  window.open(state.exploreRepo.html_url, '_blank');
+}
+
+/* ============================================================
+   PWA — Installable (manifest + service worker + ícones)
+   Tudo em um único HTML, sem arquivos externos.
+   ============================================================ */
+let deferredInstallPrompt = null;
+
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches
+    || window.navigator.standalone === true;
+}
+
+function createIconDataURL(size) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  // fundo
+  ctx.fillStyle = '#09090b';
+  ctx.fillRect(0, 0, size, size);
+
+  // canto arredondado sutil (via path)
+  const r = size * 0.18;
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.lineTo(size - r, 0);
+  ctx.quadraticCurveTo(size, 0, size, r);
+  ctx.lineTo(size, size - r);
+  ctx.quadraticCurveTo(size, size, size - r, size);
+  ctx.lineTo(r, size);
+  ctx.quadraticCurveTo(0, size, 0, size - r);
+  ctx.lineTo(0, r);
+  ctx.quadraticCurveTo(0, 0, r, 0);
+  ctx.closePath();
+  ctx.fillStyle = '#131316';
+  ctx.fill();
+
+  // borda
+  ctx.strokeStyle = '#27272a';
+  ctx.lineWidth = Math.max(2, size * 0.015);
+  ctx.stroke();
+
+  // círculo de accent
+  const cx = size / 2;
+  const cy = size / 2 - size * 0.06;
+  const rad = size * 0.22;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fill();
+
+  // texto "DP"
+  ctx.fillStyle = '#09090b';
+  ctx.font = `bold ${Math.floor(size * 0.22)}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('DP', cx, cy + 1);
+
+  // subtítulo pequeno
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = `600 ${Math.floor(size * 0.09)}px Inter, system-ui, sans-serif`;
+  ctx.fillText('DEPLOY', cx, size * 0.78);
+
+  return canvas.toDataURL('image/png');
+}
+
+function setupManifest() {
+  const icon192 = createIconDataURL(192);
+  const icon512 = createIconDataURL(512);
+
+  // favicon dinâmico
+  let linkIcon = document.querySelector('link[rel="icon"]');
+  if (!linkIcon) {
+    linkIcon = document.createElement('link');
+    linkIcon.rel = 'icon';
+    document.head.appendChild(linkIcon);
+  }
+  linkIcon.href = icon192;
+  linkIcon.type = 'image/png';
+
+  // apple-touch-icon
+  let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+  if (!appleIcon) {
+    appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    document.head.appendChild(appleIcon);
+  }
+  appleIcon.href = icon192;
+
+  const manifest = {
+    name: 'Deploy Panel',
+    short_name: 'Deploy',
+    description: 'Painel mobile para editar e publicar arquivos no GitHub',
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    orientation: 'portrait-primary',
+    background_color: '#09090b',
+    theme_color: '#09090b',
+    icons: [
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+    ]
+  };
+
+  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+  const url = URL.createObjectURL(blob);
+
+  let linkManifest = document.querySelector('link[rel="manifest"]');
+  if (!linkManifest) {
+    linkManifest = document.createElement('link');
+    linkManifest.rel = 'manifest';
+    document.head.appendChild(linkManifest);
+  }
+  linkManifest.href = url;
+}
+
+function setupServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+
+  // SW mínimo: torna o app instalável e dá fallback offline básico do painel
+  // (a API do GitHub continua sempre na rede)
+  const swCode = `
+    const CACHE = 'deploy-panel-v1';
+    self.addEventListener('install', (e) => {
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', (e) => {
+      e.waitUntil(self.clients.claim());
+    });
+    self.addEventListener('fetch', (e) => {
+      // só intercepta navegação da própria origem
+      if (e.request.mode !== 'navigate') return;
+      e.respondWith(
+        fetch(e.request)
+          .then(r => {
+            const copy = r.clone();
+            caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+            return r;
+          })
+          .catch(() => caches.match(e.request).then(m => m || caches.match('./') || new Response('Offline', { status: 503 })))
+      );
+    });
+  `;
+
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+
+  navigator.serviceWorker.register(swUrl, { scope: './' })
+    .then(reg => {
+      console.log('[PWA] Service Worker ok', reg.scope);
+    })
+    .catch(err => {
+      console.warn('[PWA] SW não registrou (normal em file:// ou alguns ambientes):', err.message);
+    });
+}
+
+function updateInstallUI() {
+  const btn = document.getElementById('btnInstall');
+  const hint = document.getElementById('installHint');
+  const status = document.getElementById('installStatus');
+  const banner = document.getElementById('installBanner');
+
+  if (isStandalone()) {
+    if (btn) btn.classList.add('hidden');
+    if (hint) hint.classList.add('hidden');
+    if (status) status.classList.remove('hidden');
+    if (banner) banner.classList.add('hidden');
+    return;
+  }
+
+  if (deferredInstallPrompt) {
+    if (btn) btn.classList.remove('hidden');
+    if (hint) hint.classList.add('hidden');
+    // mostra banner só se o usuário ainda não dispensou nesta sessão
+    if (banner && !sessionStorage.getItem('install_banner_dismissed')) {
+      banner.classList.remove('hidden');
+    }
+  } else {
+    if (btn) btn.classList.add('hidden');
+    if (hint) hint.classList.remove('hidden');
+  }
+}
+
+function triggerInstall() {
+  if (!deferredInstallPrompt) {
+    toast('Use o menu do Chrome → “Adicionar à tela inicial”', 'err');
+    return;
+  }
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.then(choice => {
+    if (choice.outcome === 'accepted') {
+      toast('Instalado! Abra pelo ícone na tela inicial', 'ok');
+    }
+    deferredInstallPrompt = null;
+    updateInstallUI();
+  });
+}
+
+function dismissInstallBanner() {
+  sessionStorage.setItem('install_banner_dismissed', '1');
+  const banner = document.getElementById('installBanner');
+  if (banner) banner.classList.add('hidden');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallUI();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  updateInstallUI();
+  toast('Deploy Panel instalado 🎉', 'ok');
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+updateTokenUI();
+
+// estado inicial do histórico
+history.replaceState({ view: 'repos' }, '', '#repos');
+
+// PWA
+setupManifest();
+setupServiceWorker();
+updateInstallUI();
+
+if (state.token) {
+  loadRepos();
+} else {
+  navigate('settings', false);
+}
+</script>
+</body>
+</html>
