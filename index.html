@@ -3,72 +3,90 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Deploy Panel</title>
-<meta name="description" content="Painel mobile profissional para GitHub, X e Reddit">
-<meta name="theme-color" content="#0d1117">
+<title>Command Hub · GitHub, X & Reddit</title>
+<meta name="description" content="Super-app mobile profissional para GitHub, X (Twitter) e Reddit com download de mídia, leitura nativa e deploy instantâneo">
+<meta name="theme-color" content="#090c10">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Deploy Panel">
+<meta name="apple-mobile-web-app-title" content="Command Hub">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <style>
   :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --card-hover: #1c2128;
-    --border: #30363d;
-    --accent: #f59e0b;
-    --blue: #58a6ff;
-    --green: #238636;
+    --bg: #090c10;
+    --surface: #11161d;
+    --surface-2: #171d26;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.14);
+    --amber: #f59e0b;
+    --blue: #38bdf8;
+    --green: #10b981;
+    --reddit: #ff5722;
+    --xblue: #1d9bf0;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background: var(--bg);
-    color: #e6edf3;
+    color: #f1f5f9;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: contain;
     margin: 0;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-  .panel { background: var(--card); border: 1px solid var(--border); }
-  .btn { transition: transform .1s ease, opacity .15s, background-color .15s; }
-  .btn:active { transform: scale(0.97); }
+
+  /* Glass & Elevation Cards */
+  .card {
+    background: linear-gradient(180deg, rgba(23,29,38,0.92) 0%, rgba(17,22,29,0.96) 100%);
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 24px -8px rgba(0,0,0,0.55);
+  }
+  .card-interactive {
+    transition: transform .14s cubic-bezier(.2,.8,.2,1), border-color .15s, background .15s;
+  }
+  .card-interactive:active {
+    transform: scale(0.985);
+    border-color: rgba(245,158,11,0.35);
+  }
+
+  .btn { transition: transform .1s ease, opacity .15s, filter .15s; cursor: pointer; }
+  .btn:active { transform: scale(0.96); }
   .btn:disabled { opacity: .4; pointer-events: none; }
 
+  /* Status LED */
   .led {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: #484f58; flex-shrink: 0; transition: all .2s;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #475569; flex-shrink: 0; transition: all .25s;
   }
-  .led.ok   { background: #3fb950; box-shadow: 0 0 8px rgba(63,185,80,.55); }
-  .led.busy { background: #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,.6); animation: pulse 1s infinite; }
-  .led.err  { background: #f85149; box-shadow: 0 0 8px rgba(248,81,73,.55); }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+  .led.ok   { background: #10b981; box-shadow: 0 0 10px rgba(16,185,129,.7); }
+  .led.busy { background: #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,.8); animation: pulse 1s infinite; }
+  .led.err  { background: #ef4444; box-shadow: 0 0 10px rgba(239,68,68,.7); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
 
   /* Editor with Line Numbers */
   .editor-wrap {
     display: flex;
-    background: #090d13;
-    border: 1px solid var(--border);
-    border-radius: 12px;
+    background: #06080b;
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
     overflow: hidden;
-    min-height: 62vh;
+    min-height: 60vh;
   }
   .line-gutter {
     padding: 12px 8px;
-    background: #12171f;
-    border-right: 1px solid #21262d;
-    color: #484f58;
+    background: #0d1117;
+    border-right: 1px solid var(--border);
+    color: #475569;
     font-family: 'JetBrains Mono', monospace;
     font-size: 12px;
     line-height: 1.55;
     text-align: right;
     user-select: none;
-    min-width: 38px;
+    min-width: 40px;
     overflow: hidden;
   }
   textarea.code {
@@ -81,36 +99,36 @@
     white-space: pre;
     padding: 12px 10px;
     background: transparent;
-    color: #e6edf3;
+    color: #e2e8f0;
     border: none;
     overflow-x: auto;
   }
   textarea.code:focus { outline: none; }
 
-  ::-webkit-scrollbar { width: 5px; height: 5px; }
-  ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
 
-  .view { display: none; min-height: calc(100vh - 56px); }
+  .view { display: none; min-height: calc(100vh - 60px); }
   .view.active { display: block; }
 
-  .row:active { background: #1c2128; }
-  .fade { animation: fadeIn .16s ease; }
+  .fade { animation: fadeIn .18s ease-out; }
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
+    from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: none; }
   }
 
-  .crumb { color: #8b949e; }
-  .crumb.active { color: #e6edf3; font-weight: 600; }
+  .crumb { color: #94a3b8; }
+  .crumb.active { color: #f8fafc; font-weight: 700; }
 
-  /* Bottom tabs */
+  /* Floating Bottom Nav */
   .tab-bar {
     position: fixed;
     bottom: 0; left: 0; right: 0;
     z-index: 45;
-    background: rgba(13,17,23,.96);
-    border-top: 1px solid #30363d;
-    backdrop-filter: blur(12px);
+    background: rgba(9,12,16,.92);
+    border-top: 1px solid var(--border-strong);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     padding-bottom: env(safe-area-inset-bottom);
   }
   .tab-btn {
@@ -120,253 +138,242 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
-    padding: 8px 4px 6px;
-    color: #8b949e;
+    padding: 9px 4px 7px;
+    color: #64748b;
     font-size: 10.5px;
-    font-weight: 500;
+    font-weight: 600;
     background: none;
     border: none;
+    position: relative;
   }
   .tab-btn.active { color: #f59e0b; }
-  .tab-btn .tab-icon { font-size: 17px; line-height: 1; }
+  .tab-btn.active::before {
+    content: '';
+    position: absolute;
+    top: 0; width: 28px; height: 2.5px;
+    border-radius: 0 0 4px 4px;
+    background: #f59e0b;
+  }
+  .tab-btn .tab-icon { font-size: 18px; line-height: 1; }
 
+  /* Pills & Chips */
   .chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 5px 11px;
+    gap: 5px;
+    padding: 6px 12px;
     border-radius: 999px;
-    border: 1px solid #30363d;
-    background: #161b22;
-    color: #8b949e;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: #94a3b8;
     font-size: 12px;
-    margin: 0 5px 7px 0;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
-  .chip:active, .chip.on { background: #1f6feb26; color: #58a6ff; border-color: #1f6feb; font-weight: 500; }
+  .chip.on {
+    background: rgba(245,158,11,0.14);
+    color: #fbbf24;
+    border-color: rgba(245,158,11,0.45);
+    font-weight: 600;
+  }
+  .chip.reddit-on {
+    background: rgba(255,87,34,0.16);
+    color: #ff8a65;
+    border-color: rgba(255,87,34,0.5);
+    font-weight: 600;
+  }
+  .chip.x-on {
+    background: rgba(29,155,240,0.16);
+    color: #38bdf8;
+    border-color: rgba(29,155,240,0.5);
+    font-weight: 600;
+  }
 
-  .gh-card {
-    width: 100%;
-    text-align: left;
-    background: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 12px;
-    padding: 14px;
-  }
-  .gh-name { color: #58a6ff; font-weight: 600; font-size: 14.5px; }
   .gh-topic {
     display: inline-block;
-    background: #1f6feb26;
-    color: #58a6ff;
+    background: rgba(56,189,248,0.12);
+    color: #38bdf8;
+    border: 1px solid rgba(56,189,248,0.22);
     border-radius: 999px;
     padding: 2px 9px;
-    font-size: 11px;
-    margin: 0 5px 5px 0;
+    font-size: 10.5px;
+    font-weight: 500;
+    margin: 0 4px 4px 0;
   }
-  .gh-star {
-    border: 1px solid #30363d;
-    background: #21262d;
-    color: #c9d1d9;
-    border-radius: 8px;
-    padding: 4px 10px;
-    font-size: 12px;
-    flex-shrink: 0;
-  }
-  .lang-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .lang-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .page-btn {
-    min-width: 34px; height: 34px; border-radius: 8px;
-    border: 1px solid #30363d; background: #161b22; color: #58a6ff;
-    font-size: 13px;
+    min-width: 34px; height: 34px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: var(--surface); color: #38bdf8;
+    font-size: 13px; font-weight: 600;
   }
-  .page-btn.on { background: #1f6feb; color: #fff; border-color: #1f6feb; }
-  .line-clamp-3 {
-    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .line-clamp-2 {
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .readme-body h1, .readme-body h2, .readme-body h3 {
-    color: #f0f6fc;
-    font-weight: 600;
-    margin: 1em 0 0.4em;
-  }
-  .readme-body h1 { font-size: 1.2rem; border-bottom: 1px solid #21262d; padding-bottom: 4px; }
+  .page-btn.on { background: #0284c7; color: #fff; border-color: #0284c7; }
+  .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Markdown Readme Styling */
+  .readme-body h1, .readme-body h2, .readme-body h3 { color: #f8fafc; font-weight: 700; margin: 1em 0 0.45em; }
+  .readme-body h1 { font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
   .readme-body h2 { font-size: 1.05rem; }
   .readme-body h3 { font-size: 0.95rem; }
-  .readme-body p { margin: 0.5em 0; }
-  .readme-body a { color: #58a6ff; text-decoration: underline; }
+  .readme-body p { margin: 0.55em 0; }
+  .readme-body a { color: #38bdf8; text-decoration: underline; }
   .readme-body code {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.85em;
-    background: #0d1117;
-    padding: 0.12em 0.35em;
-    border-radius: 4px;
-    border: 1px solid #21262d;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.84em;
+    background: #06080b; padding: 0.14em 0.38em; border-radius: 5px; border: 1px solid var(--border);
   }
   .readme-body pre {
-    background: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    padding: 10px;
-    overflow-x: auto;
-    font-size: 11.5px;
-    margin: 0.6em 0;
+    background: #06080b; border: 1px solid var(--border-strong); border-radius: 10px;
+    padding: 11px; overflow-x: auto; font-size: 11.5px; margin: 0.65em 0;
   }
-  .readme-body ul, .readme-body ol { padding-left: 1.25rem; margin: 0.4em 0; }
-  .readme-body li { margin: 0.2em 0; }
-  .readme-body img { max-width: 100%; border-radius: 8px; margin: 0.5em 0; }
-  .readme-body table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 11px;
-    margin: 0.6em 0;
-    display: block;
-    overflow-x: auto;
-  }
-  .readme-body th, .readme-body td {
-    border: 1px solid #30363d;
-    padding: 6px 8px;
-    text-align: left;
-  }
-  .readme-body th { background: #0d1117; color: #8b949e; }
+  .readme-body ul, .readme-body ol { padding-left: 1.25rem; margin: 0.45em 0; }
+  .readme-body li { margin: 0.22em 0; }
+  .readme-body img { max-width: 100%; border-radius: 10px; margin: 0.55em 0; }
+  .readme-body table { width: 100%; border-collapse: collapse; font-size: 11px; margin: 0.6em 0; display: block; overflow-x: auto; }
+  .readme-body th, .readme-body td { border: 1px solid var(--border-strong); padding: 6px 8px; text-align: left; }
+  .readme-body th { background: #06080b; color: #94a3b8; }
+
   .snippet-key {
-    background: #161b22;
-    border: 1px solid #30363d;
-    color: #c9d1d9;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 11.5px;
-    padding: 5px 10px;
-    border-radius: 6px;
-    flex-shrink: 0;
+    background: var(--surface-2); border: 1px solid var(--border-strong); color: #e2e8f0;
+    font-family: 'JetBrains Mono', monospace; font-size: 11.5px; padding: 6px 11px; border-radius: 8px; flex-shrink: 0;
   }
-  .snippet-key:active { background: #21262d; border-color: #f59e0b; color: #f59e0b; }
+  .snippet-key:active { border-color: #f59e0b; color: #f59e0b; }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 </style>
 </head>
 <body>
 
 <!-- ================= HEADER ================= -->
-<header class="sticky top-0 z-40 border-b border-[#30363d] bg-[#0d1117]/95 backdrop-blur-md">
-  <div class="max-w-lg mx-auto px-3 h-14 flex items-center gap-2.5">
-    <button id="btnBack" onclick="goBack()" class="hidden w-9 h-9 flex items-center justify-center rounded-lg text-zinc-300 bg-[#161b22] border border-[#30363d] btn text-base">
+<header class="sticky top-0 z-40 border-b border-white/10 bg-[#090c10]/90 backdrop-blur-xl">
+  <div class="max-w-lg mx-auto px-3.5 h-14 flex items-center gap-2.5">
+    <button id="btnBack" onclick="goBack()" class="hidden w-9 h-9 flex items-center justify-center rounded-xl text-slate-200 bg-white/5 border border-white/10 btn text-base">
       ←
     </button>
     <div class="flex items-center gap-2.5 min-w-0 flex-1">
       <div class="led" id="statusLed"></div>
       <div class="min-w-0">
-        <div class="mono text-[13.5px] font-semibold text-zinc-50 leading-tight truncate" id="headerTitle">Deploy Panel</div>
-        <div class="text-[10.5px] text-[#8b949e] mono truncate" id="headerSub">desconectado</div>
+        <div class="text-[14.5px] font-bold text-white leading-tight truncate tracking-tight" id="headerTitle">Command Hub</div>
+        <div class="text-[10.5px] text-slate-400 mono truncate" id="headerSub">desconectado</div>
       </div>
     </div>
-    <button id="btnNewRepoTop" onclick="openNewRepoModal()" class="hidden text-[11px] mono bg-[#238636] text-white font-semibold rounded-lg px-2.5 py-1.5 btn shrink-0">
-      + Repo
+    <button id="btnSavedHubTop" onclick="openSavedHubModal()" class="text-[11px] mono text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl px-2.5 py-1.5 btn shrink-0 flex items-center gap-1">
+      <span>🔖</span><span id="savedCountBadge">0</span>
     </button>
-    <button onclick="switchTab('settings')" class="text-[11px] mono text-zinc-300 bg-[#161b22] border border-[#30363d] rounded-lg px-2.5 py-1.5 btn shrink-0">
+    <button onclick="switchTab('settings')" class="text-[11px] mono text-slate-300 bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5 btn shrink-0">
       Config
     </button>
   </div>
 </header>
 
-<main class="max-w-lg mx-auto px-3" style="padding-bottom: calc(5.8rem + env(safe-area-inset-bottom));">
+<main class="max-w-lg mx-auto px-3.5" style="padding-bottom: calc(6rem + env(safe-area-inset-bottom));">
 
   <!-- ========== REPOS ========== -->
   <section id="view-repos" class="view active pt-3.5">
-    <div class="flex items-center justify-between mb-2.5">
+    <div class="flex items-center justify-between mb-3">
       <div>
-        <h2 class="text-sm font-semibold text-zinc-100">Meus Repositórios</h2>
-        <p class="text-[11px] text-[#8b949e]" id="reposCount">—</p>
+        <h2 class="text-[15px] font-bold text-white">Meus Repositórios</h2>
+        <p class="text-[11px] text-slate-400" id="reposCount">—</p>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="openNewRepoModal()" class="text-[11px] mono bg-[#238636]/20 border border-[#238636]/50 text-[#3fb950] px-2.5 py-1 rounded-md btn">+ Novo repo</button>
-        <button onclick="loadRepos()" id="btnRefreshRepos" class="text-[11px] mono text-amber-400 px-2 py-1 rounded-md border border-amber-500/30 bg-amber-500/10 btn">↻</button>
+        <button onclick="openNewRepoModal()" class="text-[11.5px] font-semibold bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-3 py-1.5 rounded-xl btn">+ Novo repo</button>
+        <button onclick="loadRepos()" id="btnRefreshRepos" class="text-[12px] mono text-amber-400 px-2.5 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 btn">↻</button>
       </div>
     </div>
 
     <input id="repoSearch" type="search" placeholder="Filtrar repositórios por nome ou descrição..."
-      class="w-full bg-[#161b22] border border-[#30363d] rounded-xl px-3.5 py-2.5 text-sm mb-3 focus:outline-none focus:border-[#58a6ff]"
+      class="w-full bg-[#11161d] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm mb-3 focus:outline-none focus:border-amber-500/60"
       oninput="filterRepos()">
 
     <div id="reposLoading" class="hidden text-center py-16">
       <div class="led busy mx-auto mb-3"></div>
-      <p class="text-sm text-[#8b949e]">Sincronizando com GitHub...</p>
+      <p class="text-sm text-slate-400">Sincronizando repositórios...</p>
     </div>
     <div id="reposList" class="space-y-2.5"></div>
-    <div id="reposEmpty" class="hidden text-center py-14 panel rounded-xl px-4">
-      <div class="text-2xl mb-2">📦</div>
-      <p class="text-sm text-zinc-300 font-medium">Nenhum repositório encontrado</p>
-      <p class="text-xs text-[#8b949e] mt-1 mb-3">Verifique seu token ou crie um repositório novo.</p>
-      <button onclick="openNewRepoModal()" class="text-xs mono bg-[#238636] text-white px-3.5 py-2 rounded-lg btn">+ Criar primeiro repositório</button>
+    <div id="reposEmpty" class="hidden text-center py-14 card rounded-2xl px-4">
+      <div class="text-3xl mb-2">📦</div>
+      <p class="text-sm text-slate-200 font-semibold">Nenhum repositório carregado</p>
+      <p class="text-xs text-slate-400 mt-1 mb-4">Configure seu token GitHub na aba Config ou crie um novo projeto.</p>
+      <div class="flex justify-center gap-2">
+        <button onclick="switchTab('settings')" class="text-xs font-semibold bg-amber-500 text-black px-4 py-2 rounded-xl btn">Configurar Token</button>
+        <button onclick="openNewRepoModal()" class="text-xs font-semibold bg-white/10 text-white px-4 py-2 rounded-xl btn">+ Novo Repo</button>
+      </div>
     </div>
   </section>
 
   <!-- ========== BROWSER ========== -->
   <section id="view-browser" class="view pt-3">
-    <!-- Breadcrumb + Branch/History Bar -->
-    <div class="panel rounded-xl px-3 py-2 mb-3 flex items-center justify-between gap-2">
+    <div class="card rounded-2xl px-3.5 py-2.5 mb-3 flex items-center justify-between gap-2">
       <div id="breadcrumb" class="flex flex-wrap items-center gap-1 text-[12px] mono min-w-0 flex-1"></div>
-      <button onclick="openCommitsModal()" class="text-[11px] mono text-[#58a6ff] bg-[#1f6feb22] border border-[#1f6feb55] px-2 py-1 rounded-md shrink-0 btn">
-        🕒 Commits
-      </button>
-    </div>
-
-    <!-- Quick deploy to index.html (only at root) -->
-    <div id="quickDeploy" class="hidden panel rounded-xl p-3 mb-3 border-amber-500/30 bg-gradient-to-r from-[#161b22] to-[#1c1917]">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-[11px] mono uppercase tracking-wider text-amber-400/90 font-semibold">⚡ Deploy Rápido (Raiz)</span>
-        <span class="text-[10px] text-[#8b949e]">Backup automático ativo</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="downloadCurrentRepoZip()" class="text-[11px] mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-1 rounded-lg btn" title="Baixar ZIP">
+          ⬇ ZIP
+        </button>
+        <button onclick="openCommitsModal()" class="text-[11px] mono text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2 py-1 rounded-lg btn">
+          🕒 Commits
+        </button>
       </div>
-      <button onclick="document.getElementById('uploadInputAsIndex').click()" class="w-full text-[12.5px] font-semibold mono py-2.5 rounded-lg bg-amber-500 text-black btn shadow-sm">
-        ⬆ Enviar qualquer arquivo como index.html
+    </div>
+
+    <div id="quickDeploy" class="hidden card rounded-2xl p-3.5 mb-3 border-amber-500/30">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] mono uppercase tracking-wider text-amber-400 font-bold">⚡ Deploy Instantâneo (Raiz)</span>
+        <span class="text-[10px] text-slate-400">Backup automático ativo</span>
+      </div>
+      <button onclick="document.getElementById('uploadInputAsIndex').click()" class="w-full text-[13px] font-bold py-2.5 rounded-xl bg-amber-500 text-black btn shadow-lg shadow-amber-500/10">
+        ⬆ Substituir index.html (com backup)
       </button>
     </div>
 
-    <!-- Actions bar -->
     <div class="grid grid-cols-2 gap-2 mb-3">
-      <button onclick="document.getElementById('uploadInputNormal').click()" class="text-[12px] mono py-2.5 rounded-xl bg-[#161b22] border border-[#30363d] text-zinc-200 btn">
+      <button onclick="document.getElementById('uploadInputNormal').click()" class="text-[12px] font-semibold py-2.5 rounded-xl card text-slate-200 btn">
         ⬆ Enviar arquivo
       </button>
-      <button onclick="startNewFile()" class="text-[12px] mono py-2.5 rounded-xl bg-[#161b22] border border-[#30363d] text-zinc-200 btn">
+      <button onclick="startNewFile()" class="text-[12px] font-semibold py-2.5 rounded-xl card text-slate-200 btn">
         + Novo arquivo
       </button>
       <input type="file" id="uploadInputNormal" class="hidden" onchange="handleUpload(event, null)">
       <input type="file" id="uploadInputAsIndex" class="hidden" onchange="handleUpload(event, 'index.html')">
     </div>
 
-    <div id="browserLoading" class="hidden text-center py-12 text-[#8b949e] text-sm">Carregando arquivos...</div>
-    <div id="browserList" class="panel rounded-xl divide-y divide-[#21262d] overflow-hidden"></div>
+    <div id="browserLoading" class="hidden text-center py-12 text-slate-400 text-sm">Carregando arquivos...</div>
+    <div id="browserList" class="card rounded-2xl divide-y divide-white/5 overflow-hidden"></div>
   </section>
 
   <!-- ========== EDITOR ========== -->
   <section id="view-editor" class="view pt-2">
-    <div class="sticky top-14 z-30 -mx-3 px-3 py-2.5 bg-[#0d1117]/95 backdrop-blur border-b border-[#30363d] mb-2.5">
+    <div class="sticky top-14 z-30 -mx-3.5 px-3.5 py-2.5 bg-[#090c10]/95 backdrop-blur-xl border-b border-white/10 mb-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
-          <div class="mono text-[13px] font-semibold text-zinc-100 truncate" id="editorFileName">—</div>
-          <div class="text-[10.5px] text-[#8b949e] mono truncate" id="editorFilePath">—</div>
+          <div class="mono text-[13px] font-bold text-white truncate" id="editorFileName">—</div>
+          <div class="text-[10.5px] text-slate-400 mono truncate" id="editorFilePath">—</div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span id="editorDirty" class="hidden text-[10.5px] mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">• alterado</span>
-          <span class="text-[11px] mono text-[#8b949e]" id="editorMeta">0 B</span>
+          <span id="editorDirty" class="hidden text-[10px] mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">• alterado</span>
+          <span class="text-[11px] mono text-slate-400" id="editorMeta">0 B</span>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 mt-2">
-        <button onclick="reloadFile()" class="text-[11px] mono text-zinc-300 bg-[#161b22] border border-[#30363d] rounded-lg px-2.5 py-1.5 btn" title="Recarregar">↻</button>
-        <button id="btnPreview" onclick="previewHtml()" class="hidden text-[11px] mono text-[#58a6ff] bg-[#1f6feb22] border border-[#1f6feb55] rounded-lg px-2.5 py-1.5 btn">👁 Prévia</button>
-        <button onclick="downloadCurrentFile()" class="text-[11px] mono text-zinc-300 bg-[#161b22] border border-[#30363d] rounded-lg px-2.5 py-1.5 btn" title="Baixar">⬇</button>
-        <button onclick="deleteCurrentFile()" class="text-[11px] mono text-[#f85149] bg-[#f851491a] border border-[#f8514944] rounded-lg px-2.5 py-1.5 btn">Excluir</button>
+        <button onclick="reloadFile()" class="text-[11px] mono text-slate-300 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 btn" title="Recarregar">↻</button>
+        <button id="btnPreview" onclick="previewHtml()" class="hidden text-[11px] font-semibold text-sky-400 bg-sky-500/15 border border-sky-500/30 rounded-lg px-2.5 py-1.5 btn">👁 Prévia</button>
+        <button onclick="downloadCurrentFile()" class="text-[11px] mono text-slate-300 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 btn" title="Baixar">⬇</button>
+        <button onclick="deleteCurrentFile()" class="text-[11px] font-semibold text-rose-400 bg-rose-500/15 border border-rose-500/30 rounded-lg px-2.5 py-1.5 btn">Excluir</button>
         <div class="flex-1"></div>
-        <button onclick="openCommitModal()" id="btnCommit" class="text-[12px] font-semibold bg-amber-500 text-black rounded-lg px-4 py-1.5 btn">
+        <button onclick="openCommitModal()" id="btnCommit" class="text-[12px] font-bold bg-amber-500 text-black rounded-lg px-4 py-1.5 btn">
           Commit
         </button>
-        <button onclick="restoreBackupAsIndex()" id="btnRestore" class="hidden text-[12px] font-semibold bg-[#238636] text-white rounded-lg px-3.5 py-1.5 btn">
+        <button onclick="restoreBackupAsIndex()" id="btnRestore" class="hidden text-[12px] font-bold bg-emerald-600 text-white rounded-lg px-3.5 py-1.5 btn">
           ♻ Restaurar
         </button>
       </div>
 
-      <div id="draftBanner" class="hidden mt-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
-        <span>📝 Rascunho local encontrado</span>
-        <div class="flex gap-2.5 shrink-0 font-medium">
+      <div id="draftBanner" class="hidden mt-2 text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+        <span>📝 Rascunho local disponível</span>
+        <div class="flex gap-2.5 shrink-0 font-semibold">
           <button onclick="restoreDraft()" class="underline text-amber-400">Restaurar</button>
-          <button onclick="discardDraft()" class="text-[#8b949e]">Descartar</button>
+          <button onclick="discardDraft()" class="text-slate-400">Descartar</button>
         </div>
       </div>
     </div>
@@ -378,8 +385,7 @@
         oninput="onEditorInput()" onscroll="syncEditorScroll()"></textarea>
     </div>
 
-    <!-- Barra rápida de símbolos para programar no celular -->
-    <div class="flex gap-1.5 overflow-x-auto py-2 mt-1">
+    <div class="flex gap-1.5 overflow-x-auto py-2 mt-1 no-scrollbar">
       <button type="button" class="snippet-key" onclick="insertSnippet('  ')">tab</button>
       <button type="button" class="snippet-key" onclick="insertSnippet('<>')">&lt;&gt;</button>
       <button type="button" class="snippet-key" onclick="insertSnippet('{}')">{}</button>
@@ -391,39 +397,34 @@
     </div>
   </section>
 
-  <!-- ========== EXPLORAR (GITHUB PÚBLICO) ========== -->
-  <section id="view-explore" class="view pt-3">
-    <div class="flex items-center justify-between mb-2">
-      <h2 class="text-[15px] font-semibold text-zinc-100">Explorar GitHub</h2>
-      <span id="exploreCount" class="text-[11px] mono text-[#8b949e]"></span>
+  <!-- ========== EXPLORAR GITHUB ========== -->
+  <section id="view-explore" class="view pt-3.5">
+    <div class="flex items-center justify-between mb-2.5">
+      <h2 class="text-[15px] font-bold text-white">Explorar GitHub</h2>
+      <span id="exploreCount" class="text-[11px] mono text-slate-400"></span>
     </div>
     <div class="flex gap-2 mb-2.5">
-      <input id="exploreSearch" type="search" placeholder="Buscar repositórios no GitHub..."
-        class="flex-1 bg-[#161b22] border border-[#30363d] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#58a6ff]"
+      <input id="exploreSearch" type="search" placeholder="Buscar repositórios, libs ou códigos..."
+        class="flex-1 bg-[#11161d] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-sky-400"
         onkeydown="if(event.key==='Enter') searchExplore()">
-      <button onclick="searchExplore()" class="bg-[#238636] text-white font-semibold text-sm px-4 rounded-xl btn shrink-0">
+      <button onclick="searchExplore()" class="bg-sky-500 text-slate-950 font-bold text-sm px-4 rounded-xl btn shrink-0">
         Buscar
       </button>
     </div>
-    <div id="exploreSort" class="flex flex-wrap items-center mb-1.5">
+    <div id="exploreSort" class="flex gap-1.5 overflow-x-auto pb-2 no-scrollbar">
       <button class="chip on" data-sort="stars" onclick="setExploreSort('stars', this)">★ Estrelas</button>
       <button class="chip" data-sort="updated" onclick="setExploreSort('updated', this)">🕒 Recentes</button>
-      <button class="chip" data-sort="" onclick="setExploreSort('', this)">Relevância</button>
       <button class="chip" id="btnAutoTranslateFeed" onclick="toggleFeedAutoTranslate(this)">🌐 Traduzir cards</button>
-    </div>
-    <div id="exploreChips" class="mb-2">
       <button class="chip" onclick="quickExplore('pwa')">PWA</button>
-      <button class="chip" onclick="quickExplore('telegram')">Telegram</button>
-      <button class="chip" onclick="quickExplore('dashboard')">Dashboard</button>
-      <button class="chip" onclick="quickExplore('android')">Android</button>
-      <button class="chip" onclick="loadPopularExplore()">Populares</button>
+      <button class="chip" onclick="quickExplore('home-assistant')">Home Assistant</button>
+      <button class="chip" onclick="quickExplore('ai')">AI</button>
     </div>
-    <p class="text-[11px] text-[#8b949e] mb-2.5" id="exploreSubtitle">Projetos populares</p>
+    <p class="text-[11px] text-slate-400 mb-2.5" id="exploreSubtitle">Projetos em destaque</p>
     <div id="exploreLoading" class="hidden text-center py-16">
       <div class="led busy mx-auto mb-3"></div>
-      <p class="text-sm text-[#8b949e]">Buscando no GitHub...</p>
+      <p class="text-sm text-slate-400">Buscando no GitHub...</p>
     </div>
-    <div id="exploreEmpty" class="hidden text-center py-12 text-[#8b949e] text-sm"></div>
+    <div id="exploreEmpty" class="hidden text-center py-12 text-slate-400 text-sm"></div>
     <div id="exploreList" class="space-y-3"></div>
     <div id="explorePager" class="hidden flex items-center justify-center gap-1.5 py-4"></div>
   </section>
@@ -432,233 +433,272 @@
   <section id="view-explore-repo" class="view pt-3.5">
     <div id="exploreRepoLoading" class="hidden text-center py-16">
       <div class="led busy mx-auto mb-3"></div>
-      <p class="text-sm text-[#8b949e]">Carregando repositório...</p>
+      <p class="text-sm text-slate-400">Carregando repositório...</p>
     </div>
     <div id="exploreRepoContent" class="hidden space-y-3.5 pb-4">
-      <div class="panel rounded-xl p-3.5">
+      <div class="card rounded-2xl p-4">
         <div class="flex items-start gap-3">
-          <img id="exRepoAvatar" src="" alt="" class="w-12 h-12 rounded-xl bg-zinc-800 shrink-0 border border-[#30363d]">
+          <img id="exRepoAvatar" src="" alt="" class="w-12 h-12 rounded-2xl bg-slate-800 shrink-0 border border-white/10">
           <div class="min-w-0 flex-1">
-            <h2 id="exRepoName" class="text-base font-semibold text-zinc-100 truncate">—</h2>
-            <p id="exRepoOwner" class="text-[12px] text-[#8b949e] mono">—</p>
+            <h2 id="exRepoName" class="text-base font-bold text-white truncate">—</h2>
+            <p id="exRepoOwner" class="text-[12px] text-slate-400 mono">—</p>
           </div>
         </div>
-        <p id="exRepoDesc" class="text-sm text-zinc-300 mt-3 leading-relaxed"></p>
+        <p id="exRepoDesc" class="text-sm text-slate-300 mt-3 leading-relaxed"></p>
         <div id="exTopics" class="flex flex-wrap mt-2.5"></div>
-        <div class="flex flex-wrap items-center gap-3 text-[12.5px] text-[#8b949e] mt-3 pt-2.5 border-t border-[#21262d]">
-          <span id="exRepoStars" class="text-zinc-200 font-medium">★ —</span>
+        <div class="flex flex-wrap items-center gap-3 text-[12px] text-slate-400 mt-3 pt-2.5 border-t border-white/10">
+          <span id="exRepoStars" class="text-amber-400 font-semibold">★ —</span>
           <span id="exRepoForks">⑂ —</span>
           <span id="exRepoLang">—</span>
-          <span id="exRepoLicense" class="hidden px-2 py-0.5 rounded bg-[#21262d] text-xs">—</span>
+          <span id="exRepoLicense" class="hidden px-2 py-0.5 rounded-md bg-white/5 text-xs">—</span>
         </div>
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
-        <button id="btnStarRepo" onclick="toggleStar()" class="py-2.5 rounded-xl bg-[#161b22] border border-[#30363d] text-sm text-zinc-200 btn">
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnStarRepo" onclick="toggleStar()" class="py-2.5 rounded-xl card text-xs font-semibold text-slate-200 btn">
           ☆ Estrelar
         </button>
-        <button onclick="downloadRepoZip()" class="py-2.5 rounded-xl bg-[#161b22] border border-[#30363d] text-sm text-zinc-200 btn">
+        <button onclick="downloadRepoZip()" class="py-2.5 rounded-xl card text-xs font-semibold text-emerald-400 btn">
           ⬇ Baixar ZIP
         </button>
-        <button onclick="openRepoOnGithub()" class="col-span-2 py-2.5 rounded-xl bg-[#21262d] border border-[#30363d] text-sm text-zinc-200 btn">
-          Abrir no GitHub ↗
+        <button onclick="openRepoOnGithub()" class="py-2.5 rounded-xl card text-xs font-semibold text-sky-400 btn">
+          GitHub ↗
         </button>
       </div>
 
-      <!-- README em destaque -->
-      <div class="panel rounded-xl overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-[#30363d] flex items-center justify-between gap-2 bg-[#1c2128]/50">
-          <span class="text-[11px] mono uppercase tracking-wider text-[#8b949e] font-semibold">📖 README</span>
-          <button id="btnTranslateReadme" onclick="toggleReadmeLang()" class="hidden text-[11px] font-medium text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-md px-2.5 py-1 btn">
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-white/10 flex items-center justify-between gap-2 bg-white/[0.02]">
+          <span class="text-[11px] mono uppercase tracking-wider text-slate-400 font-bold">📖 README</span>
+          <button id="btnTranslateReadme" onclick="toggleReadmeLang()" class="hidden text-[11px] font-semibold text-amber-400 bg-amber-500/15 border border-amber-500/30 rounded-lg px-2.5 py-1 btn">
             🌐 Traduzir PT-BR
           </button>
         </div>
-        <div id="exRepoReadme" class="px-3.5 py-3 text-[13px] text-zinc-300 leading-relaxed readme-body">
+        <div id="exRepoReadme" class="px-4 py-3.5 text-[13px] text-slate-300 leading-relaxed readme-body">
           Carregando README...
         </div>
       </div>
 
-      <!-- Arquivos -->
-      <div class="panel rounded-xl overflow-hidden">
-        <div class="px-3.5 py-2.5 border-b border-[#30363d] flex items-center gap-2 bg-[#1c2128]/50">
-          <button type="button" id="btnExUp" onclick="exploreUp()" class="hidden text-[#58a6ff] text-sm font-bold btn">←</button>
-          <span id="exFilesTitle" class="text-[12px] mono text-zinc-300 font-medium">Arquivos</span>
+      <div class="card rounded-2xl overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-white/10 flex items-center gap-2 bg-white/[0.02]">
+          <button type="button" id="btnExUp" onclick="exploreUp()" class="hidden text-sky-400 text-sm font-bold btn">←</button>
+          <span id="exFilesTitle" class="text-[12px] mono text-slate-200 font-semibold">Arquivos</span>
         </div>
-        <div id="exRepoFiles" class="divide-y divide-[#21262d]"></div>
+        <div id="exRepoFiles" class="divide-y divide-white/5"></div>
       </div>
     </div>
   </section>
 
-  <!-- ========== SOCIAL HUB (X & REDDIT) ========== -->
-  <section id="view-social" class="view pt-3">
-    <div class="flex items-center justify-between mb-3">
+  <!-- ========== REDDIT CLIENTE COMPLETO ========== -->
+  <section id="view-reddit" class="view pt-3.5">
+    <div class="flex items-center justify-between mb-2.5">
       <div>
-        <h2 class="text-[15px] font-semibold text-zinc-100">Social Hub · X & Reddit</h2>
-        <p class="text-[11px] text-[#8b949e]">Acompanhe subreddits e perfis sem sair do painel</p>
+        <h2 class="text-[15px] font-bold text-white flex items-center gap-2">
+          <span class="text-[#ff5722]">●</span> Reddit Client
+        </h2>
+        <p class="text-[11px] text-slate-400">Feed nativo, comentários, vídeos e download direto</p>
       </div>
-      <button onclick="refreshSocialFeed()" class="text-[11px] mono text-amber-400 px-2.5 py-1 rounded-md border border-amber-500/30 bg-amber-500/10 btn">↻</button>
+      <div class="flex items-center gap-1.5">
+        <button id="btnAutoTransReddit" onclick="toggleRedditAutoTranslate(this)" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 btn">
+          🌐 PT-BR
+        </button>
+        <button onclick="loadSubreddit(state.currentSubreddit)" class="text-[12px] mono text-[#ff8a65] px-2.5 py-1.5 rounded-xl border border-[#ff5722]/40 bg-[#ff5722]/15 btn">↻</button>
+      </div>
     </div>
 
-    <!-- Seletor de Rede -->
-    <div class="grid grid-cols-2 gap-2 mb-3">
-      <button id="subtab-reddit" onclick="switchSocialPlatform('reddit')" class="py-2 rounded-xl text-xs font-semibold mono border border-[#ff4500]/50 bg-[#ff4500]/15 text-[#ff6b35] btn">
-        🟠 Reddit (Feed & Busca)
-      </button>
-      <button id="subtab-x" onclick="switchSocialPlatform('x')" class="py-2 rounded-xl text-xs font-semibold mono border border-[#30363d] bg-[#161b22] text-zinc-300 btn">
-        𝕏 X / Twitter
+    <!-- Busca Subreddit ou Global -->
+    <div class="flex gap-2 mb-2.5">
+      <input id="redditSearchInput" type="search" placeholder="r/subreddit ou buscar posts..."
+        class="flex-1 bg-[#11161d] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ff5722]"
+        onkeydown="if(event.key==='Enter') searchReddit()">
+      <button onclick="searchReddit()" class="bg-[#ff5722] text-white font-bold text-sm px-4 rounded-xl btn shrink-0">
+        Ir
       </button>
     </div>
 
-    <!-- REDDIT PANEL -->
-    <div id="social-reddit-pane" class="space-y-3">
+    <!-- Filtros de Ordenação (Hot, New, Top, Rising) -->
+    <div class="flex gap-1.5 overflow-x-auto pb-2 no-scrollbar">
+      <button class="chip reddit-on" data-rsort="hot" onclick="setRedditSort('hot', this)">🔥 Em Alta</button>
+      <button class="chip" data-rsort="new" onclick="setRedditSort('new', this)">✨ Novos</button>
+      <button class="chip" data-rsort="top" onclick="setRedditSort('top', this)">🏆 Top</button>
+      <button class="chip" data-rsort="rising" onclick="setRedditSort('rising', this)">📈 Subindo</button>
+    </div>
+
+    <!-- Comunidades Rápidas -->
+    <div class="flex gap-1.5 overflow-x-auto pb-2.5 no-scrollbar">
+      <button class="chip reddit-on" data-sub="programming" onclick="loadSubreddit('programming', this)">r/programming</button>
+      <button class="chip" data-sub="brasil" onclick="loadSubreddit('brasil', this)">r/brasil</button>
+      <button class="chip" data-sub="selfhosted" onclick="loadSubreddit('selfhosted', this)">r/selfhosted</button>
+      <button class="chip" data-sub="homeassistant" onclick="loadSubreddit('homeassistant', this)">r/homeassistant</button>
+      <button class="chip" data-sub="artificial" onclick="loadSubreddit('artificial', this)">r/artificial</button>
+      <button class="chip" data-sub="videos" onclick="loadSubreddit('videos', this)">r/videos</button>
+      <button class="chip" data-sub="memes" onclick="loadSubreddit('memes', this)">r/memes</button>
+    </div>
+
+    <div id="redditLoading" class="hidden text-center py-14">
+      <div class="led busy mx-auto mb-3"></div>
+      <p class="text-sm text-slate-400">Carregando r/<span id="redditLoadingSub">...</span></p>
+    </div>
+    <div id="redditList" class="space-y-3"></div>
+  </section>
+
+  <!-- ========== X (TWITTER) HUB + DOWNLOADER + LEITOR ========== -->
+  <section id="view-x" class="view pt-3.5 space-y-3.5">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-[15px] font-bold text-white flex items-center gap-2">
+          <span class="text-[#1d9bf0]">𝕏</span> X Command & Media Hub
+        </h2>
+        <p class="text-[11px] text-slate-400">Baixe vídeos, leia posts completos, threads e publique</p>
+      </div>
+      <span id="xStatusTag" class="text-[10px] mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">Pronto</span>
+    </div>
+
+    <!-- EXTRATOR E DOWNLOADER DE VÍDEOS / IMAGENS DO X -->
+    <div class="card rounded-2xl p-4 border-sky-500/30 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+          📥 Baixar Vídeo / Mídia / Ler Post do X
+        </span>
+        <span class="text-[10px] mono text-slate-400">MP4 HD · Fotos · GIFs</span>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Cole o link de qualquer post do X (<span class="mono text-slate-300">x.com/.../status/...</span>) para extrair o vídeo em alta resolução, baixar imagens ou ler o post sem precisar logar.
+      </p>
       <div class="flex gap-2">
-        <input id="redditSearchInput" type="search" placeholder="Subreddit (ex: programming) ou termo..."
-          class="flex-1 bg-[#161b22] border border-[#30363d] rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ff6b35]"
-          onkeydown="if(event.key==='Enter') searchReddit()">
-        <button onclick="searchReddit()" class="bg-[#ff4500] text-white font-semibold text-sm px-4 rounded-xl btn shrink-0">
-          Ir
+        <input id="xUrlInput" type="url" placeholder="https://x.com/usuario/status/123456..."
+          class="flex-1 bg-[#090c10] border border-white/15 rounded-xl px-3 py-2.5 text-xs mono text-white focus:outline-none focus:border-sky-400"
+          onkeydown="if(event.key==='Enter') extractXPost()">
+        <button onclick="pasteXUrl()" class="bg-white/10 text-slate-200 text-xs font-semibold px-3 rounded-xl btn shrink-0" title="Colar">
+          📋
+        </button>
+      </div>
+      <button onclick="extractXPost()" id="btnExtractX" class="w-full py-2.5 rounded-xl bg-[#1d9bf0] text-white font-bold text-xs btn shadow-lg shadow-sky-500/20">
+        ⚡ Extrair Mídia e Carregar Post
+      </button>
+
+      <!-- Resultado Extraído do Post do X -->
+      <div id="xExtractedBox" class="hidden pt-3 border-t border-white/10 space-y-3 fade"></div>
+    </div>
+
+    <!-- COMPOSITOR DE POST / THREAD NO X -->
+    <div class="card rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-white">✍️ Publicar Post / Thread no X</span>
+        <span id="xCharCount" class="text-[11px] mono text-slate-400">0 / 280</span>
+      </div>
+      <textarea id="xComposeText" rows="3" maxlength="280" placeholder="O que está acontecendo? Escreva aqui para publicar direto no X..."
+        class="w-full bg-[#090c10] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-sky-400"
+        oninput="updateXCounter()"></textarea>
+      <div class="flex items-center gap-2">
+        <button onclick="translateXCompose()" class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-xl btn">
+          🌐 Traduzir p/ Inglês
+        </button>
+        <div class="flex-1"></div>
+        <button onclick="publishToX()" class="bg-white text-black font-bold text-xs px-4 py-2 rounded-xl btn">
+          Postar no X ↗
+        </button>
+      </div>
+    </div>
+
+    <!-- BUSCA AVANÇADA E PERFIS MONITORADOS NO X -->
+    <div class="card rounded-2xl p-4 space-y-3">
+      <span class="text-xs font-bold text-white block">🔍 Busca Avançada & Perfis no X</span>
+      <div class="flex gap-2">
+        <input id="xQueryInput" type="search" placeholder="Buscar termo, #hashtag ou @usuario..."
+          class="flex-1 bg-[#090c10] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sky-400"
+          onkeydown="if(event.key==='Enter') openXSearch()">
+        <button onclick="openXSearch()" class="bg-sky-500/20 border border-sky-500/40 text-sky-300 font-bold text-xs px-4 rounded-xl btn shrink-0">
+          Buscar ↗
         </button>
       </div>
 
-      <div class="flex flex-wrap items-center">
-        <button class="chip on" onclick="loadSubreddit('programming', this)">r/programming</button>
-        <button class="chip" onclick="loadSubreddit('webdev', this)">r/webdev</button>
-        <button class="chip" onclick="loadSubreddit('selfhosted', this)">r/selfhosted</button>
-        <button class="chip" onclick="loadSubreddit('brasil', this)">r/brasil</button>
-        <button class="chip" onclick="loadSubreddit('artificial', this)">r/artificial</button>
+      <div class="flex items-center gap-2">
+        <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
+          <input type="checkbox" id="xFilterVideo" class="rounded bg-[#090c10]">
+          Somente com vídeos
+        </label>
+        <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer ml-3">
+          <input type="checkbox" id="xFilterImages" class="rounded bg-[#090c10]">
+          Somente imagens
+        </label>
       </div>
 
-      <div id="redditLoading" class="hidden text-center py-12">
-        <div class="led busy mx-auto mb-3"></div>
-        <p class="text-sm text-[#8b949e]">Carregando posts do Reddit...</p>
-      </div>
-      <div id="redditList" class="space-y-2.5"></div>
-    </div>
-
-    <!-- X (TWITTER) PANEL -->
-    <div id="social-x-pane" class="hidden space-y-3">
-      <div class="panel rounded-xl p-3.5 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold text-zinc-200">Explorar & Postar no X</span>
-          <span id="xStatusTag" class="text-[10px] mono px-2 py-0.5 rounded-full bg-zinc-800 text-[#8b949e]">Modo Rápido</span>
+      <!-- Perfis Favoritos -->
+      <div class="pt-2 border-t border-white/10">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] mono uppercase text-slate-400">Perfis Rápidos</span>
+          <button onclick="addCustomXProfile()" class="text-[11px] text-sky-400 font-semibold">+ Adicionar @</button>
         </div>
-        <div class="flex gap-2">
-          <input id="xQueryInput" type="search" placeholder="Buscar no X ou @usuario..."
-            class="flex-1 bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#58a6ff]"
-            onkeydown="if(event.key==='Enter') openXSearch()">
-          <button onclick="openXSearch()" class="bg-zinc-100 text-black font-semibold text-xs px-3.5 rounded-xl btn shrink-0">
-            Buscar ↗
-          </button>
-        </div>
-
-        <!-- Compositor rápido de post -->
-        <div class="pt-2 border-t border-[#21262d]">
-          <textarea id="xComposeText" rows="3" maxlength="280" placeholder="Escreva um post rápido para publicar no X..."
-            class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl p-2.5 text-sm text-zinc-200 focus:outline-none focus:border-[#58a6ff]"
-            oninput="updateXCounter()"></textarea>
-          <div class="flex items-center justify-between mt-2">
-            <span id="xCharCount" class="text-[11px] mono text-[#8b949e]">0 / 280</span>
-            <button onclick="publishToX()" class="bg-[#1d9bf0] text-white font-semibold text-xs px-4 py-2 rounded-lg btn">
-              Postar no X ↗
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Atalhos de listas e buscas tech no X -->
-      <div class="panel rounded-xl p-3.5">
-        <div class="text-[11px] mono uppercase tracking-wider text-[#8b949e] mb-2">Atalhos rápidos no X</div>
-        <div class="flex flex-wrap">
-          <button class="chip" onclick="openXTopic('GitHub trending')">#GitHub Trending</button>
-          <button class="chip" onclick="openXTopic('Claude AI')">#Claude AI</button>
-          <button class="chip" onclick="openXTopic('Home Assistant')">#HomeAssistant</button>
-          <button class="chip" onclick="openXTopic('WebDev PWA')">#PWA</button>
-        </div>
+        <div id="xProfilesChips" class="flex flex-wrap gap-1.5"></div>
       </div>
     </div>
   </section>
 
   <!-- ========== SETTINGS ========== -->
   <section id="view-settings" class="view pt-4 space-y-3.5">
-    <!-- GitHub Token -->
-    <div class="panel rounded-xl p-4 space-y-3">
+    <div class="card rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <span class="mono text-[11px] uppercase tracking-wider text-[#8b949e] font-semibold">🔑 Token GitHub</span>
-        <span id="tokenBadge" class="mono text-[10px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">—</span>
+        <span class="mono text-[11px] uppercase tracking-wider text-slate-400 font-bold">🔑 Token GitHub</span>
+        <span id="tokenBadge" class="mono text-[10px] px-2.5 py-0.5 rounded-full bg-white/10 text-slate-400">—</span>
       </div>
 
       <div id="tokenForm">
         <input id="tokenInput" type="password" placeholder="ghp_... ou github_pat_..."
-          class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2.5 text-sm mono mb-2.5 focus:outline-none focus:border-amber-500">
-        <button onclick="saveToken()" class="w-full bg-amber-500 text-black font-semibold text-sm py-2.5 rounded-xl btn">
+          class="w-full bg-[#090c10] border border-white/15 rounded-xl px-3.5 py-2.5 text-sm mono mb-2.5 focus:outline-none focus:border-amber-500">
+        <button onclick="saveToken()" class="w-full bg-amber-500 text-black font-bold text-sm py-2.5 rounded-xl btn">
           Salvar token GitHub
         </button>
-        <p class="text-[11px] text-[#8b949e] mt-2 leading-relaxed">
-          Use um Personal Access Token com permissão <span class="text-zinc-200">repo</span>. Fica salvo apenas localmente neste aparelho.
+        <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+          Use um Personal Access Token com escopo <span class="text-white font-semibold">repo</span>. Fica salvo apenas neste aparelho.
         </p>
       </div>
 
       <div id="tokenSaved" class="hidden">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <div class="w-2 h-2 rounded-full bg-[#3fb950]"></div>
-            <span class="text-sm text-zinc-200">Token GitHub conectado</span>
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
+            <span class="text-sm text-white font-medium">Token GitHub conectado</span>
           </div>
-          <button onclick="clearToken()" class="text-xs text-[#f85149] underline">remover</button>
+          <button onclick="clearToken()" class="text-xs text-rose-400 font-semibold underline">remover</button>
         </div>
       </div>
     </div>
 
-    <!-- Credenciais Opcionais X / Reddit -->
-    <div class="panel rounded-xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <span class="mono text-[11px] uppercase tracking-wider text-[#8b949e] font-semibold">🌐 Integrações Sociais</span>
-        <span class="mono text-[10px] px-2 py-0.5 rounded-full bg-[#1f6feb22] text-[#58a6ff]">Ativo</span>
-      </div>
-      <p class="text-xs text-[#8b949e] leading-relaxed">
-        O Reddit carrega feeds públicos direto sem precisar de senha. No X, você pode salvar um Bearer Token (API v2) opcional ou usar o compositor rápido integrado.
+    <div class="card rounded-2xl p-4 space-y-3">
+      <div class="mono text-[11px] uppercase tracking-wider text-slate-400 font-bold">📲 Instalar como App Nativo</div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        Instale o Command Hub na tela inicial do celular para abrir em tela cheia sem barra do navegador.
       </p>
-      <div class="flex gap-2">
-        <input id="xBearerInput" type="password" placeholder="X Bearer Token (opcional)"
-          class="flex-1 bg-[#0d1117] border border-[#30363d] rounded-lg px-3 py-2 text-xs mono focus:outline-none focus:border-[#58a6ff]">
-        <button onclick="saveXToken()" class="bg-[#21262d] border border-[#30363d] text-zinc-200 text-xs font-medium px-3 py-2 rounded-lg btn">
-          Salvar
-        </button>
-      </div>
-    </div>
-
-    <!-- PWA Install -->
-    <div class="panel rounded-xl p-4 space-y-3">
-      <div class="mono text-[11px] uppercase tracking-wider text-[#8b949e] font-semibold">📲 Instalar como App</div>
-      <p class="text-xs text-[#8b949e] leading-relaxed">
-        Instale o Deploy Panel na tela inicial do celular para abrir em tela cheia sem barra do navegador.
-      </p>
-      <button id="btnInstall" onclick="triggerInstall()" class="hidden w-full bg-amber-500 text-black font-semibold text-sm py-2.5 rounded-xl btn">
+      <button id="btnInstall" onclick="triggerInstall()" class="hidden w-full bg-amber-500 text-black font-bold text-sm py-2.5 rounded-xl btn">
         📲 Instalar agora
       </button>
-      <div id="installHint" class="text-[11px] text-[#8b949e] leading-relaxed">
+      <div id="installHint" class="text-[11px] text-slate-400 leading-relaxed">
         No Chrome: toque no menu ⋮ → “Adicionar à tela inicial” ou “Instalar app”.
       </div>
-      <div id="installStatus" class="hidden text-[11px] text-[#3fb950] mono">✓ Rodando como aplicativo instalado</div>
+      <div id="installStatus" class="hidden text-[11px] text-emerald-400 mono">✓ Rodando como aplicativo instalado</div>
     </div>
   </section>
 
 </main>
 
-<!-- Bottom tab bar -->
+<!-- Bottom tab bar (5 Abas Dedicadas) -->
 <nav id="tabBar" class="tab-bar">
   <div class="max-w-lg mx-auto flex">
     <button type="button" class="tab-btn active" id="tab-meus" onclick="switchTab('meus')">
       <span class="tab-icon">📦</span>
-      <span>Meus repos</span>
+      <span>Repos</span>
     </button>
     <button type="button" class="tab-btn" id="tab-explore" onclick="switchTab('explore')">
       <span class="tab-icon">🔍</span>
-      <span>Explorar</span>
+      <span>GitHub</span>
     </button>
-    <button type="button" class="tab-btn" id="tab-social" onclick="switchTab('social')">
-      <span class="tab-icon">🌐</span>
-      <span>X & Reddit</span>
+    <button type="button" class="tab-btn" id="tab-reddit" onclick="switchTab('reddit')">
+      <span class="tab-icon">🟠</span>
+      <span>Reddit</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-x" onclick="switchTab('x')">
+      <span class="tab-icon">𝕏</span>
+      <span>X Hub</span>
     </button>
     <button type="button" class="tab-btn" id="tab-settings" onclick="switchTab('settings')">
       <span class="tab-icon">⚙️</span>
@@ -667,100 +707,115 @@
   </div>
 </nav>
 
-<!-- Banner de instalação PWA -->
-<div id="installBanner" class="fixed left-0 right-0 z-40 hidden border-t border-[#30363d] bg-[#161b22]/95 backdrop-blur-md" style="bottom: calc(3.4rem + env(safe-area-inset-bottom));">
-  <div class="max-w-lg mx-auto px-3 py-3 flex items-center gap-3">
-    <div class="flex-1 min-w-0">
-      <div class="text-sm font-medium text-zinc-100">Instalar Deploy Panel</div>
-      <div class="text-[11px] text-[#8b949e]">Acesso rápido na tela inicial</div>
+<!-- Toast -->
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-xs mono shadow-2xl max-w-[92vw] text-center" style="bottom: calc(4.8rem + env(safe-area-inset-bottom));"></div>
+
+<!-- MODAL: POST DO REDDIT + COMENTÁRIOS + DOWNLOAD DE VÍDEO/IMAGEM -->
+<div id="redditPostModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center">
+  <div class="card rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+      <span id="rModalSub" class="text-xs font-bold mono text-[#ff8a65]">r/subreddit</span>
+      <div class="flex items-center gap-2">
+        <button onclick="translateRedditModal()" class="text-[11px] font-semibold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg btn">
+          🌐 Traduzir Tudo
+        </button>
+        <button onclick="closeRedditModal()" class="text-slate-400 text-base px-2 btn">✕</button>
+      </div>
     </div>
-    <button onclick="dismissInstallBanner()" class="text-[#8b949e] text-xs px-2 py-1.5 btn">Agora não</button>
-    <button onclick="triggerInstall()" class="bg-amber-500 text-black text-xs font-semibold px-3 py-1.5 rounded-lg btn">Instalar</button>
+    <div id="rModalBody" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
   </div>
 </div>
 
-<!-- Toast -->
-<div id="toast" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-xs mono shadow-xl max-w-[92vw] text-center" style="bottom: calc(4.7rem + env(safe-area-inset-bottom));"></div>
+<!-- MODAL: ITENS SALVOS (BOOKMARKS UNIFICADOS GITHUB + REDDIT + X) -->
+<div id="savedHubModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+  <div class="card rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <span class="text-sm font-bold text-white">🔖 Itens Salvos Offline</span>
+      <button onclick="closeSavedHubModal()" class="text-slate-400 text-base px-2 btn">✕</button>
+    </div>
+    <div id="savedHubList" class="p-3.5 overflow-y-auto space-y-2.5 text-xs"></div>
+  </div>
+</div>
 
 <!-- New Repo Modal -->
-<div id="newRepoModal" class="fixed inset-0 z-50 hidden bg-black/75 flex items-end sm:items-center justify-center p-4">
-  <div class="panel rounded-2xl w-full max-w-sm p-4 space-y-3">
-    <div class="text-sm font-semibold text-zinc-100">Criar novo repositório</div>
+<div id="newRepoModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end sm:items-center justify-center p-4">
+  <div class="card rounded-2xl w-full max-w-sm p-4 space-y-3">
+    <div class="text-sm font-bold text-white">Criar novo repositório</div>
     <input id="newRepoName" placeholder="nome-do-projeto"
-      class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2.5 text-sm mono focus:outline-none focus:border-[#58a6ff]">
+      class="w-full bg-[#090c10] border border-white/15 rounded-xl px-3 py-2.5 text-sm mono focus:outline-none focus:border-sky-400">
     <input id="newRepoDesc" placeholder="Descrição curta (opcional)"
-      class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#58a6ff]">
-    <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-      <input type="checkbox" id="newRepoPrivate" class="rounded bg-[#0d1117] border-[#30363d]">
+      class="w-full bg-[#090c10] border border-white/15 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-sky-400">
+    <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+      <input type="checkbox" id="newRepoPrivate" class="rounded bg-[#090c10]">
       Repositório privado
     </label>
     <div class="flex gap-2 pt-1">
-      <button onclick="closeNewRepoModal()" class="flex-1 py-2.5 rounded-xl border border-[#30363d] text-sm text-zinc-300 btn">Cancelar</button>
-      <button onclick="createNewRepo()" id="btnCreateRepo" class="flex-1 py-2.5 rounded-xl bg-[#238636] text-white font-semibold text-sm btn">Criar</button>
+      <button onclick="closeNewRepoModal()" class="flex-1 py-2.5 rounded-xl border border-white/15 text-sm text-slate-300 btn">Cancelar</button>
+      <button onclick="createNewRepo()" id="btnCreateRepo" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm btn">Criar</button>
     </div>
   </div>
 </div>
 
 <!-- Commits History Modal -->
-<div id="commitsModal" class="fixed inset-0 z-50 hidden bg-black/75 flex items-end sm:items-center justify-center p-4">
-  <div class="panel rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden">
-    <div class="px-4 py-3 border-b border-[#30363d] flex items-center justify-between">
-      <span class="text-sm font-semibold text-zinc-100">Histórico de Commits</span>
-      <button onclick="closeCommitsModal()" class="text-[#8b949e] text-sm px-2 btn">✕</button>
+<div id="commitsModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end sm:items-center justify-center p-4">
+  <div class="card rounded-2xl w-full max-w-md max-h-[80vh] flex flex-col overflow-hidden">
+    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+      <span class="text-sm font-bold text-white">Histórico de Commits</span>
+      <button onclick="closeCommitsModal()" class="text-slate-400 text-sm px-2 btn">✕</button>
     </div>
     <div id="commitsList" class="p-3 overflow-y-auto space-y-2 text-xs"></div>
   </div>
 </div>
 
 <!-- New file modal -->
-<div id="newFileModal" class="fixed inset-0 z-50 hidden bg-black/75 flex items-end sm:items-center justify-center p-4">
-  <div class="panel rounded-2xl w-full max-w-sm p-4 space-y-3">
-    <div class="text-sm font-semibold text-zinc-100">Novo arquivo</div>
+<div id="newFileModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end sm:items-center justify-center p-4">
+  <div class="card rounded-2xl w-full max-w-sm p-4 space-y-3">
+    <div class="text-sm font-bold text-white">Novo arquivo</div>
     <input id="newFileName" placeholder="ex: index.html ou css/style.css"
-      class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2.5 text-sm mono focus:outline-none focus:border-amber-500">
+      class="w-full bg-[#090c10] border border-white/15 rounded-xl px-3 py-2.5 text-sm mono focus:outline-none focus:border-amber-500">
     <div class="flex gap-2">
-      <button onclick="closeNewFileModal()" class="flex-1 py-2.5 rounded-xl border border-[#30363d] text-sm text-zinc-300 btn">Cancelar</button>
-      <button onclick="createNewFile()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-black font-semibold text-sm btn">Criar</button>
+      <button onclick="closeNewFileModal()" class="flex-1 py-2.5 rounded-xl border border-white/15 text-sm text-slate-300 btn">Cancelar</button>
+      <button onclick="createNewFile()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-black font-bold text-sm btn">Criar</button>
     </div>
   </div>
 </div>
 
 <!-- Commit message modal -->
-<div id="commitModal" class="fixed inset-0 z-50 hidden bg-black/75 flex items-end sm:items-center justify-center p-4">
-  <div class="panel rounded-2xl w-full max-w-sm p-4 space-y-3">
-    <div class="text-sm font-semibold text-zinc-100">Mensagem do commit</div>
+<div id="commitModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-end sm:items-center justify-center p-4">
+  <div class="card rounded-2xl w-full max-w-sm p-4 space-y-3">
+    <div class="text-sm font-bold text-white">Mensagem do commit</div>
     <input id="commitMessage" placeholder="Ex: ajustei o header do site"
-      class="w-full bg-[#0d1117] border border-[#30363d] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500"
+      class="w-full bg-[#090c10] border border-white/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500"
       onkeydown="if(event.key==='Enter') doCommit()">
-    <p class="text-[11px] text-[#8b949e]">Deixe em branco para usar a mensagem automática.</p>
+    <p class="text-[11px] text-slate-400">Deixe em branco para usar a mensagem automática.</p>
     <div class="flex gap-2">
-      <button onclick="closeCommitModal()" class="flex-1 py-2.5 rounded-xl border border-[#30363d] text-sm text-zinc-300 btn">Cancelar</button>
-      <button onclick="doCommit()" id="btnDoCommit" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-black font-semibold text-sm btn">Enviar</button>
+      <button onclick="closeCommitModal()" class="flex-1 py-2.5 rounded-xl border border-white/15 text-sm text-slate-300 btn">Cancelar</button>
+      <button onclick="doCommit()" id="btnDoCommit" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-black font-bold text-sm btn">Enviar</button>
     </div>
   </div>
 </div>
 
 <!-- HTML Preview overlay -->
 <div id="previewOverlay" class="fixed inset-0 z-[60] hidden bg-black flex flex-col">
-  <div class="flex items-center gap-2 px-3 h-12 border-b border-[#30363d] bg-[#0d1117] shrink-0">
-    <button onclick="closePreview()" class="text-zinc-300 text-lg px-2 btn">←</button>
-    <div class="flex-1 text-[13px] mono text-zinc-200 truncate" id="previewTitle">Prévia</div>
-    <button onclick="closePreview()" class="text-[12px] text-zinc-300 border border-[#30363d] rounded-lg px-2.5 py-1 btn">Fechar</button>
+  <div class="flex items-center gap-2 px-3.5 h-12 border-b border-white/10 bg-[#090c10] shrink-0">
+    <button onclick="closePreview()" class="text-slate-300 text-lg px-2 btn">←</button>
+    <div class="flex-1 text-[13px] mono text-white truncate" id="previewTitle">Prévia</div>
+    <button onclick="closePreview()" class="text-[12px] text-slate-200 border border-white/15 rounded-lg px-3 py-1 btn">Fechar</button>
   </div>
   <iframe id="previewFrame" class="flex-1 w-full bg-white border-0" sandbox="allow-scripts"></iframe>
 </div>
 
 <script>
 /* ============================================================
-   STATE + HISTORY
+   STATE + STORAGE
    ============================================================ */
 const STORAGE_TOKEN = 'deploy_panel_token_v4';
-const STORAGE_X_TOKEN = 'deploy_panel_x_token_v1';
 const STORAGE_DRAFT_PREFIX = 'deploy_panel_draft_';
+const STORAGE_SAVED_ITEMS = 'command_hub_saved_v1';
+const STORAGE_X_PROFILES = 'command_hub_x_profiles_v1';
 
 const state = {
   token: localStorage.getItem(STORAGE_TOKEN) || '',
-  xToken: localStorage.getItem(STORAGE_X_TOKEN) || '',
   user: null,
   repos: [],
   filteredRepos: [],
@@ -771,7 +826,7 @@ const state = {
   draftTimer: null,
   pendingDraft: null,
 
-  // Explorar
+  // Explorar GitHub
   exploreQuery: '',
   explorePage: 1,
   exploreSort: 'stars',
@@ -787,19 +842,27 @@ const state = {
   readmePlainText: '',
   descOriginal: '',
 
-  // Social
-  socialPlatform: 'reddit',
+  // Reddit
   currentSubreddit: 'programming',
+  redditSort: 'hot',
   redditPosts: [],
+  autoTranslateReddit: false,
+  activeRedditPost: null,
+
+  // X Profiles & Bookmarks
+  xProfiles: JSON.parse(localStorage.getItem(STORAGE_X_PROFILES) || '["elonmusk","sama","AnthropicAI","github","home_assistant"]'),
+  savedItems: JSON.parse(localStorage.getItem(STORAGE_SAVED_ITEMS) || '[]'),
 
   tab: 'meus',
   view: 'repos'
 };
 
+function $(id) { return document.getElementById(id); }
+
 function confirmDiscardIfDirty() {
   if (state.view === 'editor' && state.dirty) {
     saveDraft();
-    return confirm('Você tem alterações não enviadas (rascunho salvo neste aparelho). Sair do editor mesmo assim?');
+    return confirm('Você tem alterações não enviadas (rascunho salvo). Sair mesmo assim?');
   }
   return true;
 }
@@ -808,7 +871,7 @@ function switchTab(tab) {
   if (state.tab !== tab && !confirmDiscardIfDirty()) return;
   state.tab = tab;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  const tabEl = document.getElementById('tab-' + tab);
+  const tabEl = $('tab-' + tab);
   if (tabEl) tabEl.classList.add('active');
 
   if (tab === 'meus') {
@@ -816,7 +879,7 @@ function switchTab(tab) {
       navigate('repos', true);
     } else {
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-      const el = document.getElementById('view-' + state.view);
+      const el = $('view-' + state.view);
       if (el) el.classList.add('active');
       updateHeader();
     }
@@ -827,9 +890,12 @@ function switchTab(tab) {
       navigate('explore', true);
       if (!state.exploreResults.length) loadPopularExplore();
     }
-  } else if (tab === 'social') {
-    navigate('social', true);
+  } else if (tab === 'reddit') {
+    navigate('reddit', true);
     if (!state.redditPosts.length) loadSubreddit(state.currentSubreddit);
+  } else if (tab === 'x') {
+    navigate('x', true);
+    renderXProfiles();
   } else if (tab === 'settings') {
     navigate('settings', true);
   }
@@ -838,47 +904,32 @@ function switchTab(tab) {
 function navigate(view, push = true) {
   state.view = view;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  const el = document.getElementById('view-' + view);
+  const el = $('view-' + view);
   if (el) el.classList.add('active');
 
   if (view === 'explore' || view === 'explore-repo') state.tab = 'explore';
-  else if (view === 'social') state.tab = 'social';
+  else if (view === 'reddit') state.tab = 'reddit';
+  else if (view === 'x') state.tab = 'x';
   else if (view === 'settings') state.tab = 'settings';
   else if (['repos','browser','editor'].includes(view)) state.tab = 'meus';
 
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  const tabBtn = document.getElementById('tab-' + state.tab);
+  const tabBtn = $('tab-' + state.tab);
   if (tabBtn) tabBtn.classList.add('active');
 
-  const btnBack = document.getElementById('btnBack');
-  const hideBack = ['repos', 'settings', 'explore', 'social'].includes(view);
-  btnBack.classList.toggle('hidden', hideBack);
-
-  const btnNewRepoTop = document.getElementById('btnNewRepoTop');
-  if (btnNewRepoTop) btnNewRepoTop.classList.toggle('hidden', view !== 'repos');
+  const hideBack = ['repos', 'settings', 'explore', 'reddit', 'x'].includes(view);
+  $('btnBack').classList.toggle('hidden', hideBack);
 
   updateHeader();
 
   if (push) {
-    const url = '#' + view + (state.currentRepo ? '/' + state.currentRepo.name : '') + (state.currentPath ? '/' + state.currentPath : '');
-    history.pushState({
-      view,
-      tab: state.tab,
-      repo: state.currentRepo,
-      path: state.currentPath,
-      file: state.currentFile?.path,
-      exploreRepo: state.exploreRepo ? { full_name: state.exploreRepo.full_name } : null
-    }, '', url);
+    const url = '#' + view;
+    history.pushState({ view, tab: state.tab }, '', url);
   }
 }
 
 function goBack() {
   if (!confirmDiscardIfDirty()) return;
-
-  if (history.state && history.state.view) {
-    history.back();
-    return;
-  }
   if (state.view === 'editor') {
     state.currentFile = null;
     state.dirty = false;
@@ -900,47 +951,18 @@ function goBack() {
   }
 }
 
-window.addEventListener('popstate', (e) => {
-  const s = e.state;
-  if (!s) {
-    state.currentRepo = null;
-    state.currentPath = '';
-    state.currentFile = null;
-    state.exploreRepo = null;
-    navigate('repos', false);
-    return;
-  }
-
-  state.currentRepo = s.repo || null;
-  state.currentPath = s.path || '';
-  if (s.tab) state.tab = s.tab;
-
-  if (s.view === 'editor' && s.file && state.currentRepo) {
-    openFileByPath(s.file);
-  } else if (s.view === 'browser' && state.currentRepo) {
-    navigate('browser', false);
-    loadPath(state.currentPath);
-  } else if (s.view === 'explore-repo' && s.exploreRepo?.full_name) {
-    openExploreRepo(s.exploreRepo.full_name);
-  } else {
-    navigate(s.view || 'repos', false);
-  }
-});
-
 /* ============================================================
-   UI HELPERS
+   UI HELPERS & BOOKMARKS
    ============================================================ */
-function $(id) { return document.getElementById(id); }
-
 function toast(msg, type = 'info') {
   const el = $('toast');
   const map = {
-    info: 'bg-[#161b22] text-zinc-200 border border-[#30363d]',
-    ok:   'bg-[#0f291a] text-[#3fb950] border border-[#238636]',
-    err:  'bg-[#2d1215] text-[#f85149] border border-[#f8514966]'
+    info: 'bg-[#171d26] text-slate-100 border border-white/15',
+    ok:   'bg-[#06281e] text-emerald-400 border border-emerald-500/40',
+    err:  'bg-[#2e1015] text-rose-400 border border-rose-500/40'
   };
-  el.className = `fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs mono shadow-xl max-w-[92vw] text-center ${map[type]}`;
-  el.style.bottom = 'calc(4.7rem + env(safe-area-inset-bottom))';
+  el.className = `fixed left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs mono shadow-2xl max-w-[92vw] text-center ${map[type]}`;
+  el.style.bottom = 'calc(4.8rem + env(safe-area-inset-bottom))';
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(el._t);
@@ -954,28 +976,32 @@ function setLed(s) {
 function updateHeader() {
   const title = $('headerTitle');
   const sub = $('headerSub');
+  $('savedCountBadge').textContent = state.savedItems.length;
 
   if (state.view === 'repos') {
-    title.textContent = 'Deploy Panel';
-    sub.textContent = state.user ? `conectado · @${state.user.login}` : (state.token ? 'conectado' : 'desconectado');
+    title.textContent = 'Command Hub';
+    sub.textContent = state.user ? `conectado · @${state.user.login}` : (state.token ? 'conectado' : 'configure o token');
   } else if (state.view === 'browser' && state.currentRepo) {
     title.textContent = state.currentRepo.name;
-    sub.textContent = state.currentPath ? state.currentPath : 'raiz do repositório';
+    sub.textContent = state.currentPath || 'raiz do repositório';
   } else if (state.view === 'editor' && state.currentFile) {
     title.textContent = state.currentFile.path.split('/').pop();
     sub.textContent = state.currentFile.path;
   } else if (state.view === 'settings') {
     title.textContent = 'Configurações';
-    sub.textContent = 'tokens, integrações e app';
+    sub.textContent = 'token e instalação nativa';
   } else if (state.view === 'explore') {
     title.textContent = 'Explorar GitHub';
-    sub.textContent = 'repositórios públicos e README';
+    sub.textContent = 'repositórios e códigos';
   } else if (state.view === 'explore-repo' && state.exploreRepo) {
     title.textContent = state.exploreRepo.name;
     sub.textContent = state.exploreRepo.full_name;
-  } else if (state.view === 'social') {
-    title.textContent = state.socialPlatform === 'reddit' ? `r/${state.currentSubreddit}` : 'X / Twitter Hub';
-    sub.textContent = 'feed e publicação rápida';
+  } else if (state.view === 'reddit') {
+    title.textContent = `r/${state.currentSubreddit}`;
+    sub.textContent = `ordenado por ${state.redditSort}`;
+  } else if (state.view === 'x') {
+    title.textContent = 'X Media & Hub';
+    sub.textContent = 'downloader, leitor e compositor';
   }
 }
 
@@ -990,19 +1016,93 @@ function formatSize(bytes) {
   return (bytes/(1024*1024)).toFixed(1) + ' MB';
 }
 
+function saveBookmark(item) {
+  const exists = state.savedItems.some(x => x.url === item.url);
+  if (exists) return toast('Já está nos itens salvos');
+  state.savedItems.unshift({ ...item, savedAt: Date.now() });
+  localStorage.setItem(STORAGE_SAVED_ITEMS, JSON.stringify(state.savedItems));
+  updateHeader();
+  toast('Salvo nos favoritos!', 'ok');
+}
+
+function removeBookmark(idx) {
+  state.savedItems.splice(idx, 1);
+  localStorage.setItem(STORAGE_SAVED_ITEMS, JSON.stringify(state.savedItems));
+  updateHeader();
+  openSavedHubModal();
+}
+
+function openSavedHubModal() {
+  const list = $('savedHubList');
+  if (!state.savedItems.length) {
+    list.innerHTML = '<div class="text-center py-10 text-slate-400">Nenhum item salvo ainda. Use o botão 🔖 nos posts do Reddit, X ou GitHub!</div>';
+  } else {
+    list.innerHTML = state.savedItems.map((it, idx) => `
+      <div class="p-3 rounded-xl bg-[#090c10] border border-white/10 space-y-1.5">
+        <div class="flex items-center justify-between text-[10px] mono">
+          <span class="px-2 py-0.5 rounded bg-white/10 text-amber-400 uppercase">${escapeHtml(it.source)}</span>
+          <button onclick="removeBookmark(${idx})" class="text-rose-400">Remover</button>
+        </div>
+        <div class="font-semibold text-white text-xs leading-snug">${escapeHtml(it.title)}</div>
+        <div class="flex gap-2 pt-1">
+          <a href="${escapeHtml(it.url)}" target="_blank" rel="noopener" class="text-sky-400 underline text-[11px]">Abrir link ↗</a>
+          ${it.mediaUrl ? `<button onclick="directDownloadMedia('${escapeHtml(it.mediaUrl)}', 'midia-${idx}.mp4')" class="text-emerald-400 underline text-[11px]">⬇ Baixar mídia</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+  $('savedHubModal').classList.remove('hidden');
+}
+
+function closeSavedHubModal() {
+  $('savedHubModal').classList.add('hidden');
+}
+
 /* ============================================================
-   TOKENS
+   MOTOR DE DOWNLOAD DIRETO DE MÍDIA (VÍDEOS / IMAGENS / ARQUIVOS)
+   ============================================================ */
+async function directDownloadMedia(url, filename = 'media.mp4') {
+  if (!url) return toast('Link de mídia indisponível', 'err');
+  toast('Iniciando download...', 'info');
+  setLed('busy');
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('CORS bloqueou fetch direto');
+    const blob = await resp.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+    toast('Download concluído!', 'ok');
+    setLed('ok');
+  } catch (_) {
+    // Fallback direto para download nativo do navegador mobile
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('Abrindo arquivo para salvar no aparelho...', 'ok');
+    setLed('');
+  }
+}
+
+/* ============================================================
+   TOKENS & GITHUB API
    ============================================================ */
 function updateTokenUI() {
   const has = !!state.token;
   $('tokenBadge').textContent = has ? 'ativo' : 'ausente';
-  $('tokenBadge').className = `mono text-[10px] px-2 py-0.5 rounded-full ${has ? 'bg-[#0f291a] text-[#3fb950]' : 'bg-zinc-800 text-zinc-400'}`;
+  $('tokenBadge').className = `mono text-[10px] px-2.5 py-0.5 rounded-full ${has ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/10 text-slate-400'}`;
   $('tokenForm').classList.toggle('hidden', has);
   $('tokenSaved').classList.toggle('hidden', !has);
-  if (state.xToken && $('xStatusTag')) {
-    $('xStatusTag').textContent = 'Token X salvo';
-    $('xStatusTag').className = 'text-[10px] mono px-2 py-0.5 rounded-full bg-[#1f6feb22] text-[#58a6ff]';
-  }
   updateHeader();
 }
 
@@ -1013,19 +1113,9 @@ function saveToken() {
   localStorage.setItem(STORAGE_TOKEN, val);
   $('tokenInput').value = '';
   updateTokenUI();
-  toast('Token GitHub salvo', 'ok');
+  toast('Token salvo!', 'ok');
   loadRepos();
   navigate('repos');
-}
-
-function saveXToken() {
-  const val = $('xBearerInput').value.trim();
-  if (!val) return toast('Cole o Bearer Token do X', 'err');
-  state.xToken = val;
-  localStorage.setItem(STORAGE_X_TOKEN, val);
-  $('xBearerInput').value = '';
-  updateTokenUI();
-  toast('Token X salvo localmente', 'ok');
 }
 
 function clearToken() {
@@ -1038,9 +1128,6 @@ function clearToken() {
   toast('Token removido');
 }
 
-/* ============================================================
-   GITHUB API
-   ============================================================ */
 async function gh(path, options = {}) {
   if (!state.token) throw new Error('Token não configurado');
   const resp = await fetch('https://api.github.com' + path, {
@@ -1056,22 +1143,20 @@ async function gh(path, options = {}) {
   if (resp.status === 401) throw new Error('Token inválido ou expirado');
   if (resp.status === 403) {
     const left = resp.headers.get('x-ratelimit-remaining');
-    if (left === '0') throw new Error('Limite da API atingido. Tente mais tarde.');
+    if (left === '0') throw new Error('Limite da API atingido.');
     throw new Error('Sem permissão (escopo "repo" necessário)');
   }
   return resp;
 }
 
 /* ============================================================
-   REPOS + CRIAR REPO
+   REPOS + DEPLOY + EDITOR
    ============================================================ */
 async function loadRepos() {
   if (!state.token) {
-    navigate('settings');
-    toast('Configure o token primeiro', 'err');
+    renderRepos();
     return;
   }
-
   $('reposLoading').classList.remove('hidden');
   $('reposList').innerHTML = '';
   $('reposEmpty').classList.add('hidden');
@@ -1128,24 +1213,22 @@ function renderRepos() {
 
   state.filteredRepos.forEach(repo => {
     const updated = timeAgo(repo.pushed_at || repo.updated_at);
-    const color = LANG_COLOR[repo.language] || '#8b949e';
+    const color = LANG_COLOR[repo.language] || '#94a3b8';
     const card = document.createElement('button');
-    card.className = 'w-full text-left panel rounded-xl p-3.5 btn fade hover:border-[#484f58]';
+    card.className = 'w-full text-left card card-interactive rounded-2xl p-4 fade';
     card.onclick = () => openRepo(repo);
     card.innerHTML = `
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <div class="font-semibold text-zinc-100 text-[14.5px] truncate">${escapeHtml(repo.name)}</div>
-          <div class="mono text-[11px] text-[#8b949e] mt-0.5 truncate">${escapeHtml(repo.full_name)}</div>
+          <div class="font-bold text-white text-[15px] truncate">${escapeHtml(repo.name)}</div>
+          <div class="mono text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(repo.full_name)}</div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          ${repo.private
-            ? '<span class="text-[10px] mono px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">Privado</span>'
-            : '<span class="text-[10px] mono px-2 py-0.5 rounded-full bg-[#21262d] text-[#8b949e]">Público</span>'}
-        </div>
+        ${repo.private
+          ? '<span class="text-[10px] mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 shrink-0">Privado</span>'
+          : '<span class="text-[10px] mono px-2 py-0.5 rounded-full bg-white/10 text-slate-300 shrink-0">Público</span>'}
       </div>
-      ${repo.description ? `<p class="text-[12.5px] text-zinc-400 mt-2 line-clamp-2">${escapeHtml(repo.description)}</p>` : ''}
-      <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-[#21262d] text-[11px] text-[#8b949e]">
+      ${repo.description ? `<p class="text-[12.5px] text-slate-400 mt-2 line-clamp-2">${escapeHtml(repo.description)}</p>` : ''}
+      <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-white/10 text-[11px] text-slate-400">
         <div class="flex items-center gap-3">
           ${repo.language ? `<span class="inline-flex items-center gap-1.5"><span class="lang-dot" style="background:${color}"></span>${escapeHtml(repo.language)}</span>` : '<span>HTML/Web</span>'}
           <span>★ ${repo.stargazers_count}</span>
@@ -1162,12 +1245,8 @@ function openNewRepoModal() {
   $('newRepoDesc').value = '';
   $('newRepoPrivate').checked = false;
   $('newRepoModal').classList.remove('hidden');
-  setTimeout(() => $('newRepoName').focus(), 80);
 }
-
-function closeNewRepoModal() {
-  $('newRepoModal').classList.add('hidden');
-}
+function closeNewRepoModal() { $('newRepoModal').classList.add('hidden'); }
 
 async function createNewRepo() {
   const name = $('newRepoName').value.trim();
@@ -1176,8 +1255,7 @@ async function createNewRepo() {
   if (!name) return toast('Digite o nome do repositório', 'err');
 
   const btn = $('btnCreateRepo');
-  btn.disabled = true;
-  btn.textContent = 'Criando...';
+  btn.disabled = true; btn.textContent = 'Criando...';
   setLed('busy');
 
   try {
@@ -1186,10 +1264,7 @@ async function createNewRepo() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name, description, private: isPrivate, auto_init: true })
     });
-    if (!resp.ok) {
-      const err = await safeJson(resp).catch(() => ({}));
-      throw new Error(err?.message || `Erro ${resp.status}`);
-    }
+    if (!resp.ok) throw new Error(`Erro ${resp.status}`);
     const created = await resp.json();
     closeNewRepoModal();
     toast('Repositório criado!', 'ok');
@@ -1197,27 +1272,29 @@ async function createNewRepo() {
     await loadRepos();
     openRepo(created);
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
+    setLed('err'); toast(err.message, 'err');
   } finally {
-    btn.disabled = false;
-    btn.textContent = 'Criar';
+    btn.disabled = false; btn.textContent = 'Criar';
   }
 }
 
-/* ============================================================
-   BROWSER + COMMITS HISTORY
-   ============================================================ */
 function openRepo(repo) {
   if (!confirmDiscardIfDirty()) return;
   state.currentRepo = {
     owner: repo.owner.login,
     name: repo.name,
-    full_name: repo.full_name
+    full_name: repo.full_name,
+    default_branch: repo.default_branch || 'main'
   };
   state.currentPath = '';
   navigate('browser');
   loadPath('');
+}
+
+function downloadCurrentRepoZip() {
+  if (!state.currentRepo) return;
+  const url = `https://github.com/${state.currentRepo.full_name}/archive/refs/heads/${state.currentRepo.default_branch}.zip`;
+  window.open(url, '_blank');
 }
 
 async function loadPath(path) {
@@ -1231,14 +1308,10 @@ async function loadPath(path) {
     const { owner, name } = state.currentRepo;
     const api = path ? `/repos/${owner}/${name}/contents/${path}` : `/repos/${owner}/${name}/contents`;
     const resp = await gh(api);
-    if (!resp.ok) throw new Error(resp.status === 404 ? 'Pasta vazia ou não encontrada' : `Erro ${resp.status}`);
+    if (!resp.ok) throw new Error(resp.status === 404 ? 'Pasta vazia' : `Erro ${resp.status}`);
     let items = await safeJson(resp);
     if (!Array.isArray(items)) items = items ? [items] : [];
-
-    items.sort((a,b) => {
-      if (a.type === b.type) return a.name.localeCompare(b.name);
-      return a.type === 'dir' ? -1 : 1;
-    });
+    items.sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : (a.type === 'dir' ? -1 : 1));
     renderBrowser(items);
   } catch (err) {
     toast(err.message, 'err');
@@ -1255,7 +1328,7 @@ function renderBreadcrumb() {
   parts.forEach((p, i) => {
     acc += (acc ? '/' : '') + p;
     const isLast = i === parts.length - 1;
-    html += ` <span class="text-zinc-600">/</span> <button class="crumb ${isLast?'active':''}" onclick="loadPath('${acc}')">${escapeHtml(p)}</button>`;
+    html += ` <span class="text-slate-600">/</span> <button class="crumb ${isLast?'active':''}" onclick="loadPath('${acc}')">${escapeHtml(p)}</button>`;
   });
   el.innerHTML = html;
 }
@@ -1264,7 +1337,7 @@ function renderBrowser(items) {
   const list = $('browserList');
   list.innerHTML = '';
   if (!items.length) {
-    list.innerHTML = `<div class="text-center py-12 text-[#8b949e] text-sm">Pasta vazia</div>`;
+    list.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">Pasta vazia</div>`;
     return;
   }
 
@@ -1273,7 +1346,7 @@ function renderBrowser(items) {
     const isIndex = !isDir && item.path === 'index.html';
     const isBackupDir = isDir && item.path === 'backup';
     const row = document.createElement('button');
-    row.className = 'row w-full flex items-center gap-3 px-3.5 py-3 text-left btn fade';
+    row.className = 'w-full flex items-center gap-3 px-4 py-3 text-left btn fade hover:bg-white/[0.03]';
     row.onclick = () => isDir ? loadPath(item.path) : openFile(item);
 
     const sizeText = !isDir && item.size != null ? formatSize(item.size) : '';
@@ -1281,168 +1354,98 @@ function renderBrowser(items) {
       <span class="text-base w-6 text-center shrink-0">${isDir ? (isBackupDir ? '🛡️' : '📁') : fileIcon(item.name)}</span>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-2">
-          <span class="text-[13.5px] ${isDir ? 'font-semibold text-zinc-100' : 'mono text-zinc-200'} truncate">${escapeHtml(item.name)}</span>
-          ${isIndex ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30">principal</span>' : ''}
-          ${isBackupDir ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-[#1f6feb22] text-[#58a6ff]">restauração</span>' : ''}
+          <span class="text-[13.5px] ${isDir ? 'font-bold text-white' : 'mono text-slate-200'} truncate">${escapeHtml(item.name)}</span>
+          ${isIndex ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">principal</span>' : ''}
+          ${isBackupDir ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">restauração</span>' : ''}
         </div>
-        ${sizeText ? `<div class="text-[10.5px] text-[#8b949e] mono mt-0.5">${sizeText}</div>` : ''}
+        ${sizeText ? `<div class="text-[10.5px] text-slate-400 mono mt-0.5">${sizeText}</div>` : ''}
       </div>
-      ${isDir ? '<span class="text-zinc-500 text-base">›</span>' : ''}`;
+      ${isDir ? '<span class="text-slate-500 text-base">›</span>' : ''}`;
     list.appendChild(row);
   });
 }
 
 function fileIcon(name) {
   const ext = (name.split('.').pop() || '').toLowerCase();
-  const map = {
-    html:'🟧', htm:'🟧', js:'🟨', mjs:'🟨', css:'🟦', scss:'🟦',
-    json:'🟪', md:'📝', txt:'📄', png:'🖼️', jpg:'🖼️', svg:'🖼️',
-    pdf:'📕', zip:'📦'
-  };
+  const map = { html:'🟧', htm:'🟧', js:'🟨', css:'🟦', json:'🟪', md:'📝', png:'🖼️', jpg:'🖼️', svg:'🖼️', zip:'📦' };
   return map[ext] || '📄';
 }
 
 async function openCommitsModal() {
   if (!state.currentRepo) return;
-  $('commitsList').innerHTML = '<div class="text-center py-6 text-[#8b949e]">Carregando histórico...</div>';
+  $('commitsList').innerHTML = '<div class="text-center py-6 text-slate-400">Carregando histórico...</div>';
   $('commitsModal').classList.remove('hidden');
   try {
     const { owner, name } = state.currentRepo;
     const resp = await gh(`/repos/${owner}/${name}/commits?per_page=15`);
-    if (!resp.ok) throw new Error('Falha ao buscar commits');
     const commits = await resp.json();
-    if (!commits.length) {
-      $('commitsList').innerHTML = '<div class="text-center py-6 text-[#8b949e]">Nenhum commit encontrado</div>';
-      return;
-    }
     $('commitsList').innerHTML = commits.map(c => `
-      <div class="p-2.5 rounded-xl bg-[#0d1117] border border-[#30363d]">
-        <div class="text-zinc-100 font-medium leading-snug">${escapeHtml(c.commit?.message || '')}</div>
-        <div class="flex items-center justify-between text-[10.5px] mono text-[#8b949e] mt-1.5">
-          <span>${escapeHtml(c.commit?.author?.name || 'autor')} · ${c.sha.slice(0,7)}</span>
+      <div class="p-3 rounded-xl bg-[#090c10] border border-white/10">
+        <div class="text-white font-medium leading-snug">${escapeHtml(c.commit?.message || '')}</div>
+        <div class="flex items-center justify-between text-[10.5px] mono text-slate-400 mt-1.5">
+          <span>${escapeHtml(c.commit?.author?.name || '')} · ${c.sha.slice(0,7)}</span>
           <span>${timeAgo(c.commit?.author?.date)}</span>
         </div>
       </div>
     `).join('');
   } catch (err) {
-    $('commitsList').innerHTML = `<div class="text-center py-6 text-[#f85149]">${escapeHtml(err.message)}</div>`;
+    $('commitsList').innerHTML = `<div class="text-center py-6 text-rose-400">${escapeHtml(err.message)}</div>`;
   }
 }
+function closeCommitsModal() { $('commitsModal').classList.add('hidden'); }
 
-function closeCommitsModal() {
-  $('commitsModal').classList.add('hidden');
-}
-
-/* ============================================================
-   UPLOAD (Preserva envio normal e forçado como index.html)
-   ============================================================ */
 async function handleUpload(e, forceName) {
   const file = e.target.files[0];
   e.target.value = '';
-  if (!file) return;
-  if (!state.currentRepo) return toast('Entre em um repositório primeiro', 'err');
+  if (!file || !state.currentRepo) return;
+  const targetPath = forceName ? forceName : ((state.currentPath ? state.currentPath + '/' : '') + file.name);
+  if (!confirm(`Enviar "${file.name}" como ${targetPath}?`)) return;
 
-  let targetPath;
-  if (forceName) {
-    targetPath = forceName;
-  } else {
-    const base = state.currentPath ? state.currentPath + '/' : '';
-    targetPath = base + file.name;
-  }
-
-  const msg = forceName
-    ? `Enviar o arquivo
-"${file.name}"
-
-como
-${targetPath}
-
-(O index.html atual irá para /backup)
-Continuar?`
-    : `Enviar "${file.name}" como:
-${targetPath}
-
-Continuar?`;
-
-  if (!confirm(msg)) return;
-
-  setLed('busy');
-  toast('Enviando...');
-
+  setLed('busy'); toast('Enviando...');
   try {
     const content = await file.text();
     await putFile(targetPath, content);
-    const okMsg = targetPath === 'index.html'
-      ? 'index.html atualizado + backup salvo'
-      : (forceName ? `Enviado como ${forceName}` : 'Arquivo enviado com sucesso');
-    toast(okMsg, 'ok');
-    setLed('ok');
-    loadPath(state.currentPath);
+    toast(targetPath === 'index.html' ? 'index.html atualizado + backup salvo' : 'Arquivo enviado!', 'ok');
+    setLed('ok'); loadPath(state.currentPath);
     setTimeout(() => setLed(''), 2000);
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
+    setLed('err'); toast(err.message, 'err');
   }
 }
 
-/* ============================================================
-   NEW FILE
-   ============================================================ */
 function startNewFile() {
   $('newFileName').value = state.currentPath ? state.currentPath + '/' : '';
   $('newFileModal').classList.remove('hidden');
-  setTimeout(() => $('newFileName').focus(), 100);
 }
-
-function closeNewFileModal() {
-  $('newFileModal').classList.add('hidden');
-}
-
+function closeNewFileModal() { $('newFileModal').classList.add('hidden'); }
 function createNewFile() {
   let name = $('newFileName').value.trim();
-  if (!name) return toast('Digite o nome do arquivo', 'err');
-  if (!name.includes('/') && state.currentPath) {
-    name = state.currentPath + '/' + name;
-  }
+  if (!name) return;
+  if (!name.includes('/') && state.currentPath) name = state.currentPath + '/' + name;
   closeNewFileModal();
-
-  state.currentFile = {
-    path: name,
-    sha: null,
-    content: '',
-    original: ''
-  };
+  state.currentFile = { path: name, sha: null, content: '', original: '' };
   state.dirty = true;
   openEditorUI();
 }
 
-/* ============================================================
-   FILE + EDITOR + LINE NUMBERS
-   ============================================================ */
 function updateLineNumbers() {
-  const editor = $('codeEditor');
-  const gutter = $('lineGutter');
+  const editor = $('codeEditor'), gutter = $('lineGutter');
   if (!editor || !gutter) return;
   const lines = (editor.value || '').split('\n').length;
   let nums = '';
   for (let i = 1; i <= lines; i++) nums += i + '\n';
   gutter.textContent = nums;
 }
-
 function syncEditorScroll() {
-  const editor = $('codeEditor');
-  const gutter = $('lineGutter');
-  if (editor && gutter) gutter.scrollTop = editor.scrollTop;
+  if ($('codeEditor') && $('lineGutter')) $('lineGutter').scrollTop = $('codeEditor').scrollTop;
 }
-
 function insertSnippet(str) {
   const ta = $('codeEditor');
   if (!ta) return;
-  const start = ta.selectionStart;
-  const end = ta.selectionEnd;
+  const start = ta.selectionStart, end = ta.selectionEnd;
   ta.value = ta.value.substring(0, start) + str + ta.value.substring(end);
-  const cursorOffset = (str === '<>' || str === '{}' || str === '()') ? 1 : (str === 'class=""' ? 7 : str.length);
-  ta.selectionStart = ta.selectionEnd = start + cursorOffset;
+  const offset = (str === '<>' || str === '{}' || str === '()') ? 1 : (str === 'class=""' ? 7 : str.length);
+  ta.selectionStart = ta.selectionEnd = start + offset;
   ta.focus();
   onEditorInput();
 }
@@ -1452,33 +1455,12 @@ function downloadCurrentFile() {
   const blob = new Blob([state.currentFile.content], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = state.currentFile.path.split('/').pop();
-  a.click();
+  a.href = url; a.download = state.currentFile.path.split('/').pop(); a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-async function openFileByPath(path) {
-  try {
-    const { owner, name } = state.currentRepo;
-    const resp = await gh(`/repos/${owner}/${name}/contents/${path}`);
-    if (resp.status === 404) {
-      state.currentFile = { path, sha: null, content: '', original: '' };
-      state.dirty = false;
-      openEditorUI();
-      return;
-    }
-    if (!resp.ok) throw new Error(`Erro ${resp.status}`);
-    const meta = await resp.json();
-    await openFile(meta);
-  } catch (err) {
-    toast(err.message, 'err');
-  }
-}
-
 async function openFile(item) {
-  if (item.size > 1_800_000) return toast('Arquivo muito grande para o celular', 'err');
-
+  if (item.size > 1_800_000) return toast('Arquivo muito grande', 'err');
   setLed('busy');
   try {
     const { owner, name } = state.currentRepo;
@@ -1486,67 +1468,25 @@ async function openFile(item) {
       headers: { 'Accept': 'application/vnd.github.raw+json' }
     });
     if (!resp.ok) throw new Error('Falha ao carregar');
-
-    const ct = resp.headers.get('content-type') || '';
-    if (ct.includes('image/') || ct.includes('octet-stream')) {
-      toast('Arquivo binário não pode ser editado aqui', 'err');
-      setLed('');
-      return;
-    }
-
     const text = await resp.text();
-    state.currentFile = {
-      path: item.path,
-      sha: item.sha,
-      content: text,
-      original: text
-    };
+    state.currentFile = { path: item.path, sha: item.sha, content: text, original: text };
     state.dirty = false;
     openEditorUI();
     setLed('');
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
+    setLed('err'); toast(err.message, 'err');
   }
 }
 
-function draftKey(path) {
-  if (!state.currentRepo || !path) return null;
-  return STORAGE_DRAFT_PREFIX + state.currentRepo.full_name + '::' + path;
-}
-
+function draftKey(path) { return state.currentRepo && path ? STORAGE_DRAFT_PREFIX + state.currentRepo.full_name + '::' + path : null; }
 function saveDraft() {
   if (!state.currentFile) return;
   const key = draftKey(state.currentFile.path);
   if (!key) return;
-  try {
-    if (state.dirty) {
-      localStorage.setItem(key, JSON.stringify({
-        content: state.currentFile.content,
-        savedAt: Date.now()
-      }));
-    } else {
-      localStorage.removeItem(key);
-    }
-  } catch (_) {}
+  if (state.dirty) localStorage.setItem(key, JSON.stringify({ content: state.currentFile.content }));
+  else localStorage.removeItem(key);
 }
-
-function loadDraft(path) {
-  const key = draftKey(path);
-  if (!key) return null;
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch (_) {
-    return null;
-  }
-}
-
-function clearDraft(path) {
-  const key = draftKey(path);
-  if (key) localStorage.removeItem(key);
-}
+function clearDraft(path) { const k = draftKey(path); if (k) localStorage.removeItem(k); }
 
 function openEditorUI() {
   const f = state.currentFile;
@@ -1556,22 +1496,22 @@ function openEditorUI() {
   updateLineNumbers();
   $('editorMeta').textContent = formatSize(new Blob([f.content]).size);
   $('editorDirty').classList.toggle('hidden', !state.dirty);
-
-  const isHtml = /\.(html?|htm)$/i.test(f.path);
-  $('btnPreview').classList.toggle('hidden', !isHtml);
-
+  $('btnPreview').classList.toggle('hidden', !/\.(html?|htm)$/i.test(f.path));
   const isBackup = f.path.startsWith('backup/');
   $('btnCommit').classList.toggle('hidden', isBackup);
   $('btnRestore').classList.toggle('hidden', !isBackup);
 
-  state.pendingDraft = null;
-  $('draftBanner').classList.add('hidden');
-  const draft = loadDraft(f.path);
-  if (draft && draft.content && draft.content !== f.content) {
-    state.pendingDraft = draft;
-    $('draftBanner').classList.remove('hidden');
+  const key = draftKey(f.path);
+  const raw = key ? localStorage.getItem(key) : null;
+  if (raw) {
+    const d = JSON.parse(raw);
+    if (d.content && d.content !== f.content) {
+      state.pendingDraft = d;
+      $('draftBanner').classList.remove('hidden');
+    }
+  } else {
+    $('draftBanner').classList.add('hidden');
   }
-
   navigate('editor');
 }
 
@@ -1582,7 +1522,6 @@ function onEditorInput() {
   state.dirty = state.currentFile.content !== state.currentFile.original;
   $('editorDirty').classList.toggle('hidden', !state.dirty);
   $('editorMeta').textContent = formatSize(new Blob([state.currentFile.content]).size);
-
   clearTimeout(state.draftTimer);
   state.draftTimer = setTimeout(saveDraft, 1200);
 }
@@ -1592,53 +1531,36 @@ function restoreDraft() {
   state.currentFile.content = state.pendingDraft.content;
   $('codeEditor').value = state.pendingDraft.content;
   updateLineNumbers();
-  state.dirty = state.currentFile.content !== state.currentFile.original;
-  $('editorDirty').classList.toggle('hidden', !state.dirty);
-  $('editorMeta').textContent = formatSize(new Blob([state.currentFile.content]).size);
+  state.dirty = true;
+  $('editorDirty').classList.remove('hidden');
   $('draftBanner').classList.add('hidden');
-  state.pendingDraft = null;
   toast('Rascunho restaurado', 'ok');
 }
-
 function discardDraft() {
-  if (!state.currentFile) return;
-  clearDraft(state.currentFile.path);
+  if (state.currentFile) clearDraft(state.currentFile.path);
   $('draftBanner').classList.add('hidden');
-  state.pendingDraft = null;
-  toast('Rascunho descartado', 'ok');
 }
 
 async function reloadFile() {
   if (!state.currentFile) return;
-  if (state.dirty && !confirm('Descartar alterações e recarregar?')) return;
   clearDraft(state.currentFile.path);
-  await openFileByPath(state.currentFile.path);
+  await openFile({ path: state.currentFile.path, sha: state.currentFile.sha, size: 100 });
   toast('Recarregado', 'ok');
 }
 
-/* ---- Commit com mensagem ---- */
 function openCommitModal() {
   if (!state.currentFile) return;
-  if (!state.dirty && state.currentFile.sha) return toast('Nenhuma alteração');
   $('commitMessage').value = '';
   $('commitModal').classList.remove('hidden');
-  setTimeout(() => $('commitMessage').focus(), 80);
 }
-
-function closeCommitModal() {
-  $('commitModal').classList.add('hidden');
-}
+function closeCommitModal() { $('commitModal').classList.add('hidden'); }
 
 async function doCommit() {
   if (!state.currentFile) return;
   const msg = $('commitMessage').value.trim();
   closeCommitModal();
-
   const btn = $('btnCommit');
-  const btnDo = $('btnDoCommit');
-  btn.disabled = true;
-  btnDo.disabled = true;
-  btn.textContent = 'Enviando...';
+  btn.disabled = true; btn.textContent = 'Enviando...';
   setLed('busy');
 
   try {
@@ -1648,918 +1570,302 @@ async function doCommit() {
     $('editorDirty').classList.add('hidden');
     clearDraft(state.currentFile.path);
     setLed('ok');
-    const okMsg = state.currentFile.path === 'index.html'
-      ? 'Commit ok + backup salvo em /backup'
-      : 'Commit feito com sucesso';
-    toast(okMsg, 'ok');
+    toast('Commit realizado com sucesso!', 'ok');
     setTimeout(() => setLed(''), 2000);
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
+    setLed('err'); toast(err.message, 'err');
   } finally {
-    btn.disabled = false;
-    btnDo.disabled = false;
-    btn.textContent = 'Commit';
+    btn.disabled = false; btn.textContent = 'Commit';
   }
 }
 
-/* ---- Prévia HTML ---- */
 function previewHtml() {
   if (!state.currentFile) return;
-  const html = state.currentFile.content || '';
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const blob = new Blob([state.currentFile.content || ''], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   $('previewTitle').textContent = state.currentFile.path.split('/').pop();
-  const frame = $('previewFrame');
-  frame.src = url;
+  $('previewFrame').src = url;
   $('previewOverlay').classList.remove('hidden');
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-
 function closePreview() {
   $('previewOverlay').classList.add('hidden');
   $('previewFrame').src = 'about:blank';
 }
 
-/* ---- Restaurar backup como index.html da raiz ---- */
 async function restoreBackupAsIndex() {
-  if (!state.currentFile || !state.currentRepo) return;
-  if (!state.currentFile.path.startsWith('backup/')) {
-    return toast('Só funciona com arquivos da pasta backup', 'err');
-  }
-
+  if (!state.currentFile || !state.currentFile.path.startsWith('backup/')) return;
   const backupName = state.currentFile.path.split('/').pop();
-  if (!confirm(
-    `Restaurar esta versão?
-
-` +
-    `"${backupName}"
-
-` +
-    `→ vai substituir o index.html da raiz
-` +
-    `→ a versão com erro será descartada
-
-` +
-    `Continuar?`
-  )) return;
-
-  const btn = $('btnRestore');
-  btn.disabled = true;
-  btn.textContent = 'Restaurando...';
+  if (!confirm(`Restaurar "${backupName}" como index.html da raiz?`)) return;
   setLed('busy');
-
   try {
-    await putFile(
-      'index.html',
-      state.currentFile.content,
-      null,
-      `Restaurado de ${backupName} · Deploy Panel`,
-      true
-    );
-
-    setLed('ok');
-    toast('Versão restaurada! index.html atualizado', 'ok');
-
-    state.currentFile = null;
-    state.dirty = false;
-    state.currentPath = '';
-    navigate('browser', false);
-    loadPath('');
-    setTimeout(() => setLed(''), 2000);
+    await putFile('index.html', state.currentFile.content, null, `Restaurado de ${backupName}`, true);
+    toast('Restaurado com sucesso!', 'ok');
+    state.currentFile = null; state.dirty = false;
+    navigate('browser', false); loadPath('');
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '♻ Restaurar';
+    setLed('err'); toast(err.message, 'err');
   }
 }
 
-/* ---- Excluir arquivo ---- */
 async function deleteCurrentFile() {
   if (!state.currentFile || !state.currentRepo) return;
   const path = state.currentFile.path;
-  const name = path.split('/').pop();
-
-  if (!confirm(`Excluir permanentemente
-"${name}"
-
-Essa ação não pode ser desfeita.`)) return;
-
+  if (!confirm(`Excluir "${path}" permanentemente?`)) return;
   setLed('busy');
   try {
     const { owner, name: repo } = state.currentRepo;
-    let sha = state.currentFile.sha;
-
-    if (!sha) {
-      const getResp = await gh(`/repos/${owner}/${repo}/contents/${path}`);
-      if (getResp.status === 200) {
-        const data = await getResp.json();
-        sha = data.sha;
-      } else {
-        clearDraft(path);
-        state.currentFile = null;
-        state.dirty = false;
-        navigate('browser');
-        loadPath(state.currentPath);
-        toast('Arquivo descartado', 'ok');
-        setLed('');
-        return;
-      }
-    }
-
-    const resp = await gh(`/repos/${owner}/${repo}/contents/${path}`, {
+    await gh(`/repos/${owner}/${repo}/contents/${path}`, {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: `Delete ${path} · Deploy Panel`,
-        sha
-      })
+      body: JSON.stringify({ message: `Delete ${path}`, sha: state.currentFile.sha })
     });
-
-    if (resp.status !== 200 && resp.status !== 204) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.message || `Erro ${resp.status}`);
-    }
-
     clearDraft(path);
-    state.currentFile = null;
-    state.dirty = false;
-    setLed('ok');
-    toast(`"${name}" excluído`, 'ok');
-    navigate('browser');
-    loadPath(state.currentPath);
-    setTimeout(() => setLed(''), 2000);
+    state.currentFile = null; state.dirty = false;
+    toast('Arquivo excluído', 'ok');
+    navigate('browser'); loadPath(state.currentPath);
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
+    setLed('err'); toast(err.message, 'err');
   }
 }
 
-/* ============================================================
-   CORE PUT + BACKUP AUTOMÁTICO DO INDEX.HTML
-   ============================================================ */
 async function safeJson(resp) {
   const text = await resp.text();
   if (!text || !text.trim()) return null;
-  const t = text.trim();
-  if (t[0] !== '{' && t[0] !== '[') {
-    throw new Error('Resposta inválida da API (não é JSON)');
-  }
-  try {
-    return JSON.parse(text);
-  } catch (_) {
-    throw new Error('Resposta inválida da API (JSON quebrado)');
-  }
+  return JSON.parse(text);
 }
-
 function toBase64(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
   return btoa(binary);
 }
-
 function fromBase64(b64) {
-  const bin = atob((b64 || '').replace(/
-/g, ''));
+  const bin = atob((b64 || '').replace(/\n/g, ''));
   const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
   return new TextDecoder('utf-8').decode(bytes);
 }
 
 async function backupCurrentIndexIfNeeded(targetPath) {
   if (targetPath !== 'index.html') return;
-
   const { owner, name } = state.currentRepo;
-
   try {
     const resp = await gh(`/repos/${owner}/${name}/contents/index.html`);
-    if (resp.status === 404) return;
     if (!resp.ok) return;
-
     const meta = await safeJson(resp);
-    if (!meta || !meta.content) return;
-
+    if (!meta?.content) return;
     const currentContent = fromBase64(meta.content);
-    if (!currentContent || !currentContent.trim()) return;
-
-    try {
-      const listResp = await gh(`/repos/${owner}/${name}/contents/backup`);
-      if (listResp.status === 200) {
-        const items = await safeJson(listResp);
-        const files = Array.isArray(items) ? items : (items ? [items] : []);
-        for (const file of files) {
-          if (!file || file.type !== 'file' || !file.sha) continue;
-          try {
-            await gh(`/repos/${owner}/${name}/contents/${file.path}`, {
-              method: 'DELETE',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                message: `Limpa backup antigo · Deploy Panel`,
-                sha: file.sha
-              })
-            });
-          } catch (_) {}
-        }
-      }
-    } catch (_) {}
-
     const backupPath = 'backup/index-anterior.html';
     let existingSha = null;
-    try {
-      const check = await gh(`/repos/${owner}/${name}/contents/${backupPath}`);
-      if (check.status === 200) {
-        const data = await safeJson(check);
-        existingSha = data?.sha || null;
-      }
-    } catch (_) {}
-
-    const body = {
-      message: `Backup automático antes de atualizar index.html · Deploy Panel`,
-      content: toBase64(currentContent)
-    };
+    const check = await gh(`/repos/${owner}/${name}/contents/${backupPath}`);
+    if (check.status === 200) existingSha = (await safeJson(check))?.sha || null;
+    const body = { message: 'Backup automático · Command Hub', content: toBase64(currentContent) };
     if (existingSha) body.sha = existingSha;
-
-    const putResp = await gh(`/repos/${owner}/${name}/contents/${backupPath}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body)
+    await gh(`/repos/${owner}/${name}/contents/${backupPath}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
     });
-
-    if (putResp.status !== 200 && putResp.status !== 201) {
-      toast('Aviso: não consegui fazer o backup automático', 'err');
-    }
-  } catch (err) {
-    console.warn('[backup] erro:', err);
-  }
+  } catch (_) {}
 }
 
 async function putFile(path, content, knownSha = null, message = null, skipBackup = false) {
   const { owner, name } = state.currentRepo;
-
-  if (path === 'index.html' && !skipBackup) {
-    toast('Fazendo backup da versão atual...');
-    await backupCurrentIndexIfNeeded(path);
-  }
-
+  if (path === 'index.html' && !skipBackup) await backupCurrentIndexIfNeeded(path);
   let sha = knownSha;
   if (sha === null) {
     const getResp = await gh(`/repos/${owner}/${name}/contents/${path}`);
-    if (getResp.status === 200) {
-      const data = await safeJson(getResp);
-      sha = data?.sha || null;
-    } else if (getResp.status !== 404) {
-      let errMsg = `Erro ao verificar arquivo (${getResp.status})`;
-      try {
-        const err = await safeJson(getResp);
-        if (err?.message) errMsg = err.message;
-      } catch (_) {}
-      throw new Error(errMsg);
-    }
+    if (getResp.status === 200) sha = (await safeJson(getResp))?.sha || null;
   }
-
-  const body = {
-    message: (message && message.trim()) || `Update ${path} · Deploy Panel`,
-    content: toBase64(content)
-  };
+  const body = { message: (message && message.trim()) || `Update ${path}`, content: toBase64(content) };
   if (sha) body.sha = sha;
-
   const resp = await gh(`/repos/${owner}/${name}/contents/${path}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   });
-
-  if (resp.status !== 200 && resp.status !== 201) {
-    let errMsg = `Erro ${resp.status}`;
-    try {
-      const err = await safeJson(resp);
-      if (err?.message) errMsg = err.message;
-    } catch (_) {}
-    throw new Error(errMsg);
-  }
-
-  if (state.currentFile && state.currentFile.path === path) {
-    try {
-      const result = await safeJson(resp);
-      state.currentFile.sha = result?.content?.sha || state.currentFile.sha;
-    } catch (_) {}
-  }
-
+  if (resp.status !== 200 && resp.status !== 201) throw new Error(`Erro ${resp.status}`);
   return resp;
 }
 
 /* ============================================================
-   EXPLORAR GITHUB + TRADUÇÃO
+   EXPLORAR GITHUB
    ============================================================ */
-function quickExplore(q) {
-  $('exploreSearch').value = q;
-  searchExplore();
-}
-
+const LANG_COLOR = { JavaScript:'#f1e05a', TypeScript:'#3178c6', Python:'#3572A5', HTML:'#e34c26', CSS:'#563d7c', Go:'#00ADD8', Rust:'#dea584', Shell:'#89e051' };
 const descCache = {};
 
+function timeAgo(iso) {
+  if (!iso) return '';
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 60) return 'há ' + Math.max(1, m) + 'm';
+  const h = Math.floor(m / 60);
+  if (h < 24) return 'há ' + h + 'h';
+  const d = Math.floor(h / 24);
+  return 'há ' + d + 'd';
+}
+function fmtStars(n) {
+  n = n || 0;
+  return n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + 'k' : String(n);
+}
+
+function quickExplore(q) { $('exploreSearch').value = q; searchExplore(); }
 function toggleFeedAutoTranslate(btn) {
   state.autoTranslateFeed = !state.autoTranslateFeed;
   btn.classList.toggle('on', state.autoTranslateFeed);
-  if (state.autoTranslateFeed) {
-    toast('Traduzindo descrições...');
-    translateFeedDescriptions();
-  }
+  if (state.autoTranslateFeed) translateFeedDescriptions();
 }
-
 function setExploreSort(sort, btn) {
   state.exploreSort = sort;
   document.querySelectorAll('#exploreSort .chip[data-sort]').forEach(c => c.classList.remove('on'));
   if (btn) btn.classList.add('on');
-  state.explorePage = 1;
+  searchExplore();
+}
+function loadPopularExplore() { runExploreSearch('stars:>20000', 'Populares no GitHub', 'stars', 1); }
+function searchExplore() {
   const q = ($('exploreSearch').value || '').trim();
-  if (!q) loadPopularExplore();
-  else runExploreSearch(q, 'Busca · ' + q, sort, 1);
-}
-
-function goExplorePage(p) {
-  state.explorePage = p;
-  const q = state.exploreQuery || 'stars:>20000';
-  runExploreSearch(q, $('exploreSubtitle')?.textContent || q, state.exploreSort, p);
-}
-
-const LANG_COLOR = {
-  JavaScript:'#f1e05a', TypeScript:'#3178c6', Python:'#3572A5', HTML:'#e34c26', CSS:'#563d7c',
-  Java:'#b07219', Kotlin:'#A97BFF', Go:'#00ADD8', Rust:'#dea584', C:'#555555', 'C++':'#f34b7d',
-  'C#':'#178600', PHP:'#4F5D95', Ruby:'#701516', Swift:'#F05138', Dart:'#00B4AB', Shell:'#89e051',
-  Vue:'#41b883', Lua:'#000080', Markdown:'#083fa1'
-};
-
-function timeAgo(iso) {
-  if (!iso) return '';
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 60) return 'há ' + Math.max(1, m) + ' min';
-  const h = Math.floor(m / 60);
-  if (h < 24) return 'há ' + h + ' h';
-  const d = Math.floor(h / 24);
-  if (d < 30) return 'há ' + d + ' dia' + (d > 1 ? 's' : '');
-  const mo = Math.floor(d / 30);
-  if (mo < 12) return 'há ' + mo + ' mês' + (mo > 1 ? 'es' : '');
-  const y = Math.floor(mo / 12);
-  return 'há ' + y + ' ano' + (y > 1 ? 's' : '');
-}
-
-function fmtStars(n) {
-  n = n || 0;
-  if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + 'k';
-  return n.toLocaleString('pt-BR');
+  if (!q) return loadPopularExplore();
+  runExploreSearch(q, 'Busca · ' + q, state.exploreSort || 'stars', 1);
 }
 
 async function runExploreSearch(q, subtitle, sort, page) {
-  if (!state.token) {
-    toast('Configure o token em Config primeiro', 'err');
-    switchTab('settings');
-    return;
-  }
-  sort = sort == null ? state.exploreSort : sort;
-  page = page || 1;
-  state.exploreQuery = q;
-  state.explorePage = page;
-  state.exploreSort = sort;
-  if ($('exploreSubtitle')) $('exploreSubtitle').textContent = subtitle || q;
+  if (!state.token) { toast('Configure o token em Config', 'err'); switchTab('settings'); return; }
+  $('exploreSubtitle').textContent = subtitle;
   $('exploreLoading').classList.remove('hidden');
-  $('exploreEmpty').classList.add('hidden');
   $('exploreList').innerHTML = '';
-  const pager = $('explorePager');
-  if (pager) pager.classList.add('hidden');
   setLed('busy');
   try {
-    const sortQ = sort ? `&sort=${sort}&order=desc` : '';
-    const resp = await gh(`/search/repositories?q=${encodeURIComponent(q)}${sortQ}&per_page=15&page=${page}`);
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.message || `Erro ${resp.status}`);
-    }
+    const resp = await gh(`/search/repositories?q=${encodeURIComponent(q)}&sort=${sort}&order=desc&per_page=15&page=${page}`);
     const data = await resp.json();
     state.exploreResults = data.items || [];
-    state.exploreTotal = data.total_count || 0;
-    if ($('exploreCount')) {
-      const n = state.exploreTotal;
-      $('exploreCount').textContent = n ? (n > 1000 ? Math.floor(n/1000) + ' mil' : n) + ' repos' : '';
-    }
     renderExploreResults();
-    renderExplorePager();
     if (state.autoTranslateFeed) translateFeedDescriptions();
     setLed('');
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
-    $('exploreEmpty').textContent = 'Falha ao carregar projetos';
-    $('exploreEmpty').classList.remove('hidden');
+    setLed('err'); toast(err.message, 'err');
   } finally {
     $('exploreLoading').classList.add('hidden');
   }
 }
 
-function renderExplorePager() {
-  const el = $('explorePager');
-  if (!el) return;
-  const pages = Math.min(10, Math.ceil((state.exploreTotal || 0) / 15));
-  if (pages <= 1) { el.classList.add('hidden'); return; }
-  el.classList.remove('hidden');
-  const cur = state.explorePage;
-  let html = `<button class="page-btn" ${cur<=1?'disabled':''} onclick="goExplorePage(${cur-1})">‹</button>`;
-  for (let i = 1; i <= pages; i++) {
-    html += `<button class="page-btn ${i===cur?'on':''}" onclick="goExplorePage(${i})">${i}</button>`;
-  }
-  html += `<button class="page-btn" ${cur>=pages?'disabled':''} onclick="goExplorePage(${cur+1})">›</button>`;
-  el.innerHTML = html;
-}
-
-function loadPopularExplore() {
-  $('exploreSearch').value = '';
-  return runExploreSearch('stars:>20000', 'Populares no GitHub', 'stars', 1);
-}
-
-function searchExplore() {
-  const q = ($('exploreSearch').value || '').trim();
-  if (!q) { loadPopularExplore(); return; }
-  runExploreSearch(q, 'Resultados · ' + q, state.exploreSort || 'stars', 1);
-}
-
 function renderExploreResults() {
   const list = $('exploreList');
   list.innerHTML = '';
-  if (!state.exploreResults.length) {
-    $('exploreEmpty').textContent = 'Nenhum repositório encontrado';
-    $('exploreEmpty').classList.remove('hidden');
-    return;
-  }
-  $('exploreEmpty').classList.add('hidden');
   state.exploreResults.forEach((repo, idx) => {
     const row = document.createElement('div');
-    row.className = 'gh-card fade';
-    const topics = (repo.topics || []).slice(0, 5).map(t => `<span class="gh-topic">${escapeHtml(t)}</span>`).join('');
-    const color = LANG_COLOR[repo.language] || '#8b949e';
-    const updated = timeAgo(repo.pushed_at || repo.updated_at);
-    const cachedDesc = repo.description && descCache[repo.description];
+    row.className = 'card rounded-2xl p-4 fade space-y-2';
+    const topics = (repo.topics || []).slice(0, 4).map(t => `<span class="gh-topic">${escapeHtml(t)}</span>`).join('');
     row.innerHTML = `
       <div class="flex items-start gap-2.5">
-        <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-8 h-8 rounded-full bg-zinc-800 shrink-0 border border-[#30363d]" alt="">
-        <button type="button" class="gh-name text-left truncate flex-1 btn" data-open>${escapeHtml(repo.full_name)}</button>
-        <button type="button" class="gh-star btn" data-star>☆ Star</button>
+        <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-8 h-8 rounded-full bg-slate-800 shrink-0" alt="">
+        <button type="button" class="text-sky-400 font-bold text-sm text-left truncate flex-1 btn" onclick="openExploreRepo('${escapeHtml(repo.full_name)}')">${escapeHtml(repo.full_name)}</button>
+        <button type="button" onclick="saveBookmark({source:'GitHub', title:'${escapeHtml(repo.full_name)}', url:'${escapeHtml(repo.html_url)}'})" class="text-xs px-2 py-1 rounded-lg bg-white/5 text-amber-400 btn">🔖</button>
       </div>
-      <button type="button" class="block w-full text-left mt-2 btn" data-open>
-        <div data-desc-idx="${idx}" class="text-[13.5px] text-zinc-200 leading-snug line-clamp-3">${escapeHtml(cachedDesc || repo.description || '')}</div>
-      </button>
-      ${topics ? `<div class="mt-2">${topics}</div>` : ''}
-      <div class="mt-2 text-[11.5px] text-[#8b949e] flex flex-wrap gap-x-3 gap-y-1 items-center">
-        ${repo.language ? `<span class="inline-flex items-center gap-1"><span class="lang-dot" style="background:${color}"></span>${escapeHtml(repo.language)}</span>` : ''}
-        <span>★ ${fmtStars(repo.stargazers_count)}</span>
-        ${updated ? `<span>${updated}</span>` : ''}
+      <p data-desc-idx="${idx}" class="text-[13px] text-slate-300 leading-snug line-clamp-3">${escapeHtml(repo.description || '')}</p>
+      ${topics ? `<div>${topics}</div>` : ''}
+      <div class="text-[11px] text-slate-400 flex items-center gap-3 pt-1">
+        ${repo.language ? `<span>● ${escapeHtml(repo.language)}</span>` : ''}
+        <span class="text-amber-400">★ ${fmtStars(repo.stargazers_count)}</span>
+        <span>${timeAgo(repo.pushed_at)}</span>
       </div>`;
-    row.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openExploreRepo(repo.full_name));
-    const starBtn = row.querySelector('[data-star]');
-    starBtn.onclick = (e) => { e.stopPropagation(); quickStar(repo.full_name, starBtn); };
     list.appendChild(row);
   });
 }
 
-async function quickStar(full, btn) {
-  btn.disabled = true;
-  try {
-    const check = await gh(`/user/starred/${full}`);
-    if (check.status === 204) {
-      await gh(`/user/starred/${full}`, { method: 'DELETE' });
-      btn.textContent = '☆ Star';
-      toast('Estrela removida', 'ok');
-    } else {
-      const resp = await gh(`/user/starred/${full}`, { method: 'PUT', body: '' });
-      if (resp.status !== 204 && resp.status !== 200) throw new Error('Não estrelou');
-      btn.textContent = '★ Star';
-      toast('Estrelado', 'ok');
-    }
-  } catch (err) {
-    toast(err.message || 'Falha ao estrelar', 'err');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
 async function translateFeedDescriptions() {
   for (let i = 0; i < state.exploreResults.length; i++) {
-    const repo = state.exploreResults[i];
-    const original = (repo.description || '').trim();
-    if (!original) continue;
-    if (descCache[original]) {
-      const el = document.querySelector(`[data-desc-idx="${i}"]`);
-      if (el) el.textContent = descCache[original].slice(0, 180);
-      continue;
-    }
-    try {
-      const pt = await translateToPt(original.slice(0, 400));
-      if (pt && pt !== original) {
-        descCache[original] = pt;
-        const el = document.querySelector(`[data-desc-idx="${i}"]`);
-        if (el) el.textContent = pt.slice(0, 180);
-      }
-    } catch (_) {}
-  }
-}
-
-function fixReadmeUrls(html, fullName, defaultBranch) {
-  const branch = defaultBranch || 'main';
-  const rawBase = `https://raw.githubusercontent.com/${fullName}/${branch}/`;
-  const blobBase = `https://github.com/${fullName}/blob/${branch}/`;
-
-  html = html.replace(/(<img[^>]+src=["'])(?!https?:|data:)([^"']+)(["'])/gi, (_, a, src, b) => {
-    const clean = src.replace(/^\.?\//, '');
-    return a + rawBase + clean + b;
-  });
-  html = html.replace(/(<a[^>]+href=["'])(?!https?:|mailto:|#)([^"']+)(["'])/gi, (_, a, href, b) => {
-    const clean = href.replace(/^\.?\//, '');
-    return a + blobBase + clean + b;
-  });
-  html = html.replace(/<a /g, '<a target="_blank" rel="noopener" ');
-  return html;
-}
-
-async function fetchReadmeHtml(fullName, defaultBranch) {
-  try {
-    const resp = await gh(`/repos/${fullName}/readme`, {
-      headers: { 'Accept': 'application/vnd.github.html' }
-    });
-    if (resp.ok) {
-      let html = await resp.text();
-      if (html && html.includes('<')) {
-        return fixReadmeUrls(html, fullName, defaultBranch);
-      }
-    }
-  } catch (_) {}
-  return null;
-}
-
-async function renderReadmeHtml(md, fullName, defaultBranch) {
-  if (!md) return '<p class="text-[#8b949e]">Este repositório não tem README.</p>';
-  const text = md.length > 100000 ? md.slice(0, 100000) + '\n\n_(README truncado na visualização)_' : md;
-  let html = '';
-  try {
-    const resp = await gh('/markdown', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, mode: 'gfm', context: fullName })
-    });
-    if (resp.ok) html = await resp.text();
-  } catch (_) {}
-
-  if (!html || !html.includes('<')) {
-    html = '<pre style="white-space:pre-wrap;font-size:12px">' + escapeHtml(md.slice(0, 15000)) + '</pre>';
-  }
-  return fixReadmeUrls(html, fullName, defaultBranch);
-}
-
-async function translateToPt(text) {
-  if (!text || !text.trim()) return text;
-  const chunks = [];
-  const max = 450;
-  let rest = text;
-  while (rest.length) {
-    if (rest.length <= max) {
-      chunks.push(rest);
-      break;
-    }
-    let cut = rest.lastIndexOf(' ', max);
-    if (cut < 100) cut = max;
-    chunks.push(rest.slice(0, cut));
-    rest = rest.slice(cut).trimStart();
-  }
-
-  const out = [];
-  for (const chunk of chunks) {
-    try {
-      const url = 'https://api.mymemory.translated.net/get?q=' +
-        encodeURIComponent(chunk) + '&langpair=en|pt';
-      const r = await fetch(url);
-      const data = await r.json();
-      out.push(data?.responseData?.translatedText || chunk);
-    } catch (_) {
-      out.push(chunk);
-    }
-  }
-  return out.join(' ');
-}
-
-async function toggleReadmeLang() {
-  const btn = $('btnTranslateReadme');
-  if (!state.readmeOriginalHtml) return;
-
-  if (state.readmeIsTranslated) {
-    $('exRepoReadme').innerHTML = state.readmeOriginalHtml;
-    if (state.descOriginal) $('exRepoDesc').textContent = state.descOriginal;
-    state.readmeIsTranslated = false;
-    btn.textContent = '🌐 Traduzir PT-BR';
-    return;
-  }
-
-  if (state.readmeTranslatedHtml) {
-    $('exRepoReadme').innerHTML = state.readmeTranslatedHtml;
-    state.readmeIsTranslated = true;
-    btn.textContent = 'Ver original';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = 'Traduzindo...';
-  toast('Traduzindo README...');
-  try {
-    if (state.descOriginal) {
-      const td = await translateToPt(state.descOriginal);
-      $('exRepoDesc').textContent = td;
-    }
-    const translatedMd = await translateToPt(state.readmePlainText.slice(0, 16000));
-    const full = state.exploreRepo.full_name;
-    const branch = state.exploreRepo.default_branch || 'main';
-    const html = await renderReadmeHtml(translatedMd, full, branch);
-    state.readmeTranslatedHtml = html;
-    $('exRepoReadme').innerHTML = html;
-    state.readmeIsTranslated = true;
-    btn.textContent = 'Ver original';
-    toast('Traduzido para português', 'ok');
-  } catch (err) {
-    toast('Não consegui traduzir agora', 'err');
-    btn.textContent = '🌐 Traduzir PT-BR';
-  } finally {
-    btn.disabled = false;
+    const orig = state.exploreResults[i].description;
+    if (!orig) continue;
+    const pt = await translateToPt(orig.slice(0, 350));
+    const el = document.querySelector(`[data-desc-idx="${i}"]`);
+    if (el && pt) el.textContent = pt;
   }
 }
 
 async function openExploreRepo(fullName) {
-  if (!state.token) {
-    toast('Configure o token em Config', 'err');
-    return;
-  }
   navigate('explore-repo');
   $('exploreRepoLoading').classList.remove('hidden');
   $('exploreRepoContent').classList.add('hidden');
-  $('exRepoReadme').innerHTML = '<span class="text-[#8b949e]">Carregando README...</span>';
-  state.readmeOriginalHtml = '';
-  state.readmeTranslatedHtml = '';
-  state.readmeIsTranslated = false;
-  state.readmePlainText = '';
-  state.descOriginal = '';
-  const btnTr = $('btnTranslateReadme');
-  if (btnTr) {
-    btnTr.classList.add('hidden');
-    btnTr.textContent = '🌐 Traduzir PT-BR';
-    btnTr.disabled = false;
-  }
   setLed('busy');
-
   try {
     const resp = await gh(`/repos/${fullName}`);
-    if (!resp.ok) throw new Error('Repositório não encontrado');
     const repo = await resp.json();
     state.exploreRepo = repo;
-
-    let starred = false;
-    try {
-      const starResp = await gh(`/user/starred/${fullName}`);
-      starred = starResp.status === 204;
-    } catch (_) {}
-    state.exploreStarred = starred;
-
-    let readmeMd = '';
-    let readmeHtml = await fetchReadmeHtml(fullName, repo.default_branch || 'main');
-
-    try {
-      const rm = await gh(`/repos/${fullName}/readme`);
-      if (rm.ok) {
-        const rmData = await rm.json();
-        if (rmData.content) readmeMd = fromBase64(rmData.content);
-      }
-    } catch (_) {}
-
-    if (!readmeHtml && readmeMd) {
-      readmeHtml = await renderReadmeHtml(readmeMd, fullName, repo.default_branch || 'main');
-    }
-
-    let files = [];
-    try {
-      const filesResp = await gh(`/repos/${fullName}/contents`);
-      if (filesResp.ok) {
-        const items = await filesResp.json();
-        files = Array.isArray(items) ? items : [];
-        files.sort((a, b) => {
-          if (a.type === b.type) return a.name.localeCompare(b.name);
-          return a.type === 'dir' ? -1 : 1;
-        });
-      }
-    } catch (_) {}
-
     $('exRepoAvatar').src = repo.owner?.avatar_url || '';
     $('exRepoName').textContent = repo.name;
     $('exRepoOwner').textContent = repo.full_name;
-    state.descOriginal = repo.description || 'Sem descrição';
-    $('exRepoDesc').textContent = state.descOriginal;
-    const topicsEl = $('exTopics');
-    if (topicsEl) {
-      topicsEl.innerHTML = (repo.topics || []).slice(0, 8).map(t => `<span class="gh-topic">${escapeHtml(t)}</span>`).join('');
-    }
+    $('exRepoDesc').textContent = repo.description || 'Sem descrição';
     $('exRepoStars').textContent = `★ ${fmtStars(repo.stargazers_count)}`;
     $('exRepoForks').textContent = `⑂ ${fmtStars(repo.forks_count)}`;
-    $('exRepoLang').innerHTML = repo.language
-      ? `<span class="lang-dot" style="background:${LANG_COLOR[repo.language] || '#8b949e'}"></span> ${escapeHtml(repo.language)}`
-      : '—';
-    if (repo.license?.spdx_id) {
-      $('exRepoLicense').textContent = repo.license.spdx_id;
-      $('exRepoLicense').classList.remove('hidden');
+    $('exRepoLang').textContent = repo.language || '—';
+
+    const rm = await gh(`/repos/${fullName}/readme`, { headers: { 'Accept': 'application/vnd.github.html' } });
+    if (rm.ok) {
+      $('exRepoReadme').innerHTML = await rm.text();
     } else {
-      $('exRepoLicense').classList.add('hidden');
+      $('exRepoReadme').innerHTML = '<p class="text-slate-400">Sem README.</p>';
     }
-    updateStarButton();
-
-    if (readmeHtml) {
-      state.readmePlainText = readmeMd || '';
-      state.readmeOriginalHtml = readmeHtml;
-      $('exRepoReadme').innerHTML = readmeHtml;
-      if (btnTr && readmeMd) btnTr.classList.remove('hidden');
-    } else {
-      $('exRepoReadme').innerHTML = '<p class="text-[#8b949e]">Este repositório não tem README.</p>';
+    const filesResp = await gh(`/repos/${fullName}/contents`);
+    if (filesResp.ok) {
+      const items = await filesResp.json();
+      renderPublicFiles(Array.isArray(items) ? items : [], '');
     }
-
-    renderPublicFiles(files, '');
-
     $('exploreRepoLoading').classList.add('hidden');
     $('exploreRepoContent').classList.remove('hidden');
-    updateHeader();
-    setLed('');
+    updateHeader(); setLed('');
   } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
-    navigate('explore', false);
+    setLed('err'); toast(err.message, 'err');
   }
 }
 
 function renderPublicFiles(files, path) {
-  state.explorePath = path || '';
-  const title = $('exFilesTitle');
-  const up = $('btnExUp');
-  if (title) title.textContent = path || 'Arquivos';
-  if (up) up.classList.toggle('hidden', !path);
-  const filesEl = $('exRepoFiles');
-  filesEl.innerHTML = '';
-  if (!files.length) {
-    filesEl.innerHTML = `<div class="text-[13px] text-[#8b949e] px-3.5 py-3">Pasta vazia</div>`;
-    return;
-  }
-  files.slice(0, 80).forEach(f => {
+  state.explorePath = path;
+  $('exFilesTitle').textContent = path || 'Arquivos';
+  $('btnExUp').classList.toggle('hidden', !path);
+  const el = $('exRepoFiles');
+  el.innerHTML = '';
+  files.slice(0, 60).forEach(f => {
     const isDir = f.type === 'dir';
     const row = document.createElement('button');
-    row.type = 'button';
-    row.className = 'w-full flex items-center gap-3 px-3.5 py-3 text-left btn row';
-    row.innerHTML = `
-      <span class="text-[#8b949e]">${isDir ? '📁' : fileIcon(f.name)}</span>
-      <span class="text-[13.5px] ${isDir ? 'text-[#58a6ff] font-medium' : 'mono text-zinc-200'} truncate flex-1">${escapeHtml(f.name)}</span>
-      <span class="text-[11px] mono text-[#8b949e]">${isDir ? '›' : (f.size != null ? formatSize(f.size) : '')}</span>`;
-    row.onclick = () => isDir ? openPublicDir(f.path) : openPublicFile(f);
-    filesEl.appendChild(row);
+    row.className = 'w-full flex items-center gap-3 px-4 py-3 text-left btn hover:bg-white/[0.03]';
+    row.innerHTML = `<span>${isDir ? '📁' : fileIcon(f.name)}</span><span class="text-xs mono text-slate-200 truncate flex-1">${escapeHtml(f.name)}</span>`;
+    row.onclick = () => isDir ? openPublicDir(f.path) : window.open(f.html_url, '_blank');
+    el.appendChild(row);
   });
 }
-
 async function openPublicDir(path) {
-  if (!state.exploreRepo) return;
-  setLed('busy');
-  try {
-    const resp = await gh(`/repos/${state.exploreRepo.full_name}/contents/${path}`);
-    if (!resp.ok) throw new Error('Não abriu a pasta');
-    let items = await resp.json();
-    if (!Array.isArray(items)) items = [items];
-    items.sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : (a.type === 'dir' ? -1 : 1));
-    renderPublicFiles(items, path);
-    setLed('');
-  } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
-  }
+  const resp = await gh(`/repos/${state.exploreRepo.full_name}/contents/${path}`);
+  const items = await resp.json();
+  renderPublicFiles(Array.isArray(items) ? items : [], path);
 }
-
 function exploreUp() {
   const parts = (state.explorePath || '').split('/').filter(Boolean);
   parts.pop();
-  const parent = parts.join('/');
-  if (!parent) {
-    gh(`/repos/${state.exploreRepo.full_name}/contents`).then(async resp => {
-      let items = await resp.json();
-      if (!Array.isArray(items)) items = [items];
-      items.sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : (a.type === 'dir' ? -1 : 1));
-      renderPublicFiles(items, '');
-    }).catch(() => toast('Não voltou a pasta', 'err'));
-  } else openPublicDir(parent);
+  openPublicDir(parts.join('/'));
 }
-
-async function openPublicFile(f) {
-  if (/\.(png|jpe?g|gif|webp|zip|apk|pdf|mp4|jar)$/i.test(f.name)) {
-    if (f.download_url) window.open(f.download_url, '_blank');
-    else toast('Arquivo binário', 'err');
-    return;
-  }
-  setLed('busy');
-  try {
-    const resp = await gh(`/repos/${state.exploreRepo.full_name}/contents/${f.path}`, {
-      headers: { Accept: 'application/vnd.github.raw' }
-    });
-    if (!resp.ok) throw new Error('Não abriu');
-    const text = await resp.text();
-    $('exRepoReadme').innerHTML = `<div class="text-[12px] mono text-[#58a6ff] mb-2">${escapeHtml(f.path)}</div><pre><code>${escapeHtml(text.slice(0, 60000))}</code></pre>`;
-    $('exRepoReadme').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    setLed('');
-  } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
-  }
-}
-
-function updateStarButton() {
-  const btn = $('btnStarRepo');
-  if (!btn) return;
-  if (state.exploreStarred) {
-    btn.textContent = '★ Estrelado';
-    btn.className = 'py-2.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-sm text-amber-400 font-medium btn';
-  } else {
-    btn.textContent = '☆ Estrelar';
-    btn.className = 'py-2.5 rounded-xl bg-[#161b22] border border-[#30363d] text-sm text-zinc-200 btn';
-  }
-}
-
 async function toggleStar() {
-  if (!state.exploreRepo || !state.token) return;
+  if (!state.exploreRepo) return;
   const full = state.exploreRepo.full_name;
-  const btn = $('btnStarRepo');
-  btn.disabled = true;
-  setLed('busy');
-  try {
-    if (state.exploreStarred) {
-      const resp = await gh(`/user/starred/${full}`, { method: 'DELETE' });
-      if (resp.status !== 204 && resp.status !== 200) throw new Error('Falha ao remover estrela');
-      state.exploreStarred = false;
-      toast('Estrela removida', 'ok');
-    } else {
-      const resp = await gh(`/user/starred/${full}`, { method: 'PUT', body: '' });
-      if (resp.status !== 204 && resp.status !== 200) throw new Error('Falha ao estrelar');
-      state.exploreStarred = true;
-      toast('Repositório estrelado', 'ok');
-    }
-    updateStarButton();
-    setLed('ok');
-    setTimeout(() => setLed(''), 1500);
-  } catch (err) {
-    setLed('err');
-    toast(err.message, 'err');
-  } finally {
-    btn.disabled = false;
-  }
+  await gh(`/user/starred/${full}`, { method: 'PUT', body: '' });
+  toast('Estrelado!', 'ok');
 }
-
 function downloadRepoZip() {
   if (!state.exploreRepo) return;
-  const branch = state.exploreRepo.default_branch || 'main';
-  const url = `https://github.com/${state.exploreRepo.full_name}/archive/refs/heads/${branch}.zip`;
-  toast('Abrindo download do ZIP…', 'ok');
-  window.open(url, '_blank');
+  window.open(`https://github.com/${state.exploreRepo.full_name}/archive/refs/heads/${state.exploreRepo.default_branch || 'main'}.zip`, '_blank');
 }
-
-function openRepoOnGithub() {
-  if (!state.exploreRepo) return;
-  window.open(state.exploreRepo.html_url, '_blank');
-}
+function openRepoOnGithub() { if (state.exploreRepo) window.open(state.exploreRepo.html_url, '_blank'); }
 
 /* ============================================================
-   SOCIAL HUB: REDDIT + X (TWITTER)
+   REDDIT SUPER-CLIENTE (FEED, VÍDEO NATIVO, DOWNLOAD & COMENTÁRIOS)
    ============================================================ */
-function switchSocialPlatform(plat) {
-  state.socialPlatform = plat;
-  const isReddit = plat === 'reddit';
-  $('social-reddit-pane').classList.toggle('hidden', !isReddit);
-  $('social-x-pane').classList.toggle('hidden', isReddit);
-
-  $('subtab-reddit').className = isReddit
-    ? 'py-2 rounded-xl text-xs font-semibold mono border border-[#ff4500]/50 bg-[#ff4500]/15 text-[#ff6b35] btn'
-    : 'py-2 rounded-xl text-xs font-semibold mono border border-[#30363d] bg-[#161b22] text-zinc-300 btn';
-
-  $('subtab-x').className = !isReddit
-    ? 'py-2 rounded-xl text-xs font-semibold mono border border-[#1d9bf0]/60 bg-[#1d9bf0]/15 text-[#58a6ff] btn'
-    : 'py-2 rounded-xl text-xs font-semibold mono border border-[#30363d] bg-[#161b22] text-zinc-300 btn';
-
-  updateHeader();
+function setRedditSort(sort, btn) {
+  state.redditSort = sort;
+  document.querySelectorAll('#view-reddit .chip[data-rsort]').forEach(c => c.classList.remove('reddit-on'));
+  if (btn) btn.classList.add('reddit-on');
+  loadSubreddit(state.currentSubreddit);
 }
 
-function refreshSocialFeed() {
-  if (state.socialPlatform === 'reddit') {
-    loadSubreddit(state.currentSubreddit);
-  } else {
-    toast('X atualizado', 'ok');
-  }
+function toggleRedditAutoTranslate(btn) {
+  state.autoTranslateReddit = !state.autoTranslateReddit;
+  btn.classList.toggle('bg-amber-500/20', state.autoTranslateReddit);
+  btn.classList.toggle('text-amber-400', state.autoTranslateReddit);
+  if (state.autoTranslateReddit) translateAllVisibleReddit();
 }
 
 async function loadSubreddit(sub, chipBtn = null) {
@@ -2568,25 +1874,27 @@ async function loadSubreddit(sub, chipBtn = null) {
   updateHeader();
 
   if (chipBtn) {
-    document.querySelectorAll('#social-reddit-pane .chip').forEach(c => c.classList.remove('on'));
-    chipBtn.classList.add('on');
+    document.querySelectorAll('#view-reddit .chip[data-sub]').forEach(c => c.classList.remove('reddit-on'));
+    chipBtn.classList.add('reddit-on');
   }
 
+  $('redditLoadingSub').textContent = cleanSub;
   $('redditLoading').classList.remove('hidden');
   $('redditList').innerHTML = '';
   setLed('busy');
 
   try {
-    const resp = await fetch(`https://www.reddit.com/r/${encodeURIComponent(cleanSub)}/hot.json?limit=20`);
-    if (!resp.ok) throw new Error('Subreddit não encontrado ou bloqueado');
+    const resp = await fetch(`https://www.reddit.com/r/${encodeURIComponent(cleanSub)}/${state.redditSort}.json?limit=25&raw_json=1`);
+    if (!resp.ok) throw new Error('Subreddit não encontrado');
     const json = await resp.json();
     const posts = (json?.data?.children || []).map(c => c.data).filter(p => !p.stickied);
     state.redditPosts = posts;
     renderRedditPosts(posts);
+    if (state.autoTranslateReddit) translateAllVisibleReddit();
     setLed('');
   } catch (err) {
     setLed('err');
-    $('redditList').innerHTML = `<div class="panel rounded-xl p-4 text-center text-xs text-[#8b949e]">Não foi possível carregar r/${escapeHtml(cleanSub)}. Tente outro termo.</div>`;
+    $('redditList').innerHTML = `<div class="card rounded-2xl p-5 text-center text-xs text-slate-400">Não foi possível carregar r/${escapeHtml(cleanSub)}.</div>`;
   } finally {
     $('redditLoading').classList.add('hidden');
   }
@@ -2595,70 +1903,255 @@ async function loadSubreddit(sub, chipBtn = null) {
 async function searchReddit() {
   const q = $('redditSearchInput').value.trim();
   if (!q) return loadSubreddit('programming');
-  if (!q.includes(' ') && !q.startsWith('?')) {
-    return loadSubreddit(q);
-  }
+  if (!q.includes(' ')) return loadSubreddit(q);
+  $('redditLoadingSub').textContent = 'busca';
   $('redditLoading').classList.remove('hidden');
   $('redditList').innerHTML = '';
-  setLed('busy');
   try {
-    const resp = await fetch(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=relevance&limit=20`);
+    const resp = await fetch(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=${state.redditSort}&limit=25&raw_json=1`);
     const json = await resp.json();
-    const posts = (json?.data?.children || []).map(c => c.data);
-    state.redditPosts = posts;
-    renderRedditPosts(posts);
-    setLed('');
-  } catch (err) {
-    setLed('err');
-    toast('Erro ao buscar no Reddit', 'err');
+    state.redditPosts = (json?.data?.children || []).map(c => c.data);
+    renderRedditPosts(state.redditPosts);
+  } catch (_) {
+    toast('Erro na busca', 'err');
   } finally {
     $('redditLoading').classList.add('hidden');
   }
 }
 
+function getRedditMediaInfo(p) {
+  // 1. Vídeo nativo do Reddit (v.redd.it)
+  const videoUrl = p.secure_media?.reddit_video?.fallback_url || p.media?.reddit_video?.fallback_url || p.preview?.reddit_video_preview?.fallback_url;
+  if (videoUrl) {
+    return { type: 'video', url: videoUrl.replace(/&amp;/g, '&'), poster: p.preview?.images?.[0]?.source?.url || p.thumbnail };
+  }
+  // 2. Imagem direta ou preview HD
+  const previewImg = p.preview?.images?.[0]?.source?.url;
+  if (p.post_hint === 'image' || /\.(jpg|jpeg|png|gif|webp)$/i.test(p.url || '')) {
+    return { type: 'image', url: (previewImg || p.url).replace(/&amp;/g, '&') };
+  }
+  if (previewImg && previewImg.startsWith('http')) {
+    return { type: 'image', url: previewImg.replace(/&amp;/g, '&') };
+  }
+  return null;
+}
+
 function renderRedditPosts(posts) {
   const list = $('redditList');
   list.innerHTML = '';
-  if (!posts.length) {
-    list.innerHTML = '<div class="text-center py-10 text-xs text-[#8b949e]">Nenhum post encontrado.</div>';
-    return;
-  }
-
   posts.forEach((p, idx) => {
-    const card = document.createElement('div');
-    card.className = 'panel rounded-xl p-3.5 fade space-y-2';
+    const media = getRedditMediaInfo(p);
     const postUrl = 'https://www.reddit.com' + p.permalink;
-    const hasThumb = p.thumbnail && p.thumbnail.startsWith('http');
+    const card = document.createElement('div');
+    card.className = 'card rounded-2xl p-4 fade space-y-2.5';
+
+    let mediaHtml = '';
+    if (media?.type === 'video') {
+      mediaHtml = `
+        <div class="relative rounded-xl overflow-hidden bg-black border border-white/10">
+          <video src="${escapeHtml(media.url)}" controls playsinline preload="metadata" class="w-full max-h-72 object-contain"></video>
+        </div>`;
+    } else if (media?.type === 'image') {
+      mediaHtml = `
+        <div class="relative rounded-xl overflow-hidden bg-black/40 border border-white/10">
+          <img src="${escapeHtml(media.url)}" loading="lazy" class="w-full max-h-72 object-cover" alt="">
+        </div>`;
+    }
+
     card.innerHTML = `
-      <div class="flex items-center justify-between text-[11px] mono text-[#8b949e]">
-        <span class="text-[#ff6b35]">r/${escapeHtml(p.subreddit)} · u/${escapeHtml(p.author)}</span>
+      <div class="flex items-center justify-between text-[11px] mono text-slate-400">
+        <span class="text-[#ff8a65] font-semibold">r/${escapeHtml(p.subreddit)} · u/${escapeHtml(p.author)}</span>
         <span>▲ ${fmtStars(p.ups)} · 💬 ${p.num_comments}</span>
       </div>
-      <div id="reddit-title-${idx}" class="text-[14px] font-medium text-zinc-100 leading-snug">${escapeHtml(p.title)}</div>
-      ${p.selftext ? `<p id="reddit-body-${idx}" class="text-xs text-[#8b949e] line-clamp-2">${escapeHtml(p.selftext)}</p>` : ''}
-      ${hasThumb ? `<img src="${escapeHtml(p.thumbnail)}" class="rounded-lg max-h-40 object-cover border border-[#30363d]" alt="">` : ''}
-      <div class="flex items-center gap-2 pt-1">
-        <button type="button" onclick="translateRedditPost(${idx})" class="text-[11px] mono text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded-md btn">
+      <div id="r-title-${idx}" onclick="openRedditPostModal(${idx})" class="text-[14.5px] font-bold text-white leading-snug cursor-pointer">${escapeHtml(p.title)}</div>
+      ${p.selftext ? `<p id="r-body-${idx}" onclick="openRedditPostModal(${idx})" class="text-xs text-slate-300 line-clamp-3 leading-relaxed cursor-pointer">${escapeHtml(p.selftext)}</p>` : ''}
+      ${mediaHtml}
+      <div class="flex flex-wrap items-center gap-1.5 pt-1">
+        <button onclick="openRedditPostModal(${idx})" class="text-[11px] font-semibold text-white bg-white/10 px-2.5 py-1.5 rounded-lg btn">
+          💬 Comentários (${p.num_comments})
+        </button>
+        ${media ? `<button onclick="directDownloadMedia('${escapeHtml(media.url)}', 'reddit-${p.id}.${media.type === 'video' ? 'mp4' : 'jpg'}')" class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg btn">
+          ⬇ Baixar ${media.type === 'video' ? 'Vídeo' : 'Imagem'}
+        </button>` : ''}
+        <button onclick="translateSingleReddit(${idx})" class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1.5 rounded-lg btn">
           🌐 Traduzir
         </button>
-        <a href="${escapeHtml(postUrl)}" target="_blank" rel="noopener" class="text-[11px] mono text-[#58a6ff] bg-[#1f6feb22] border border-[#1f6feb55] px-2.5 py-1 rounded-md btn">
-          Abrir post ↗
-        </a>
+        <button onclick="saveBookmark({source:'Reddit', title:${JSON.stringify(p.title)}, url:'${escapeHtml(postUrl)}', mediaUrl:'${media ? escapeHtml(media.url) : ''}'})" class="text-[11px] text-slate-300 bg-white/5 px-2 py-1.5 rounded-lg btn ml-auto">
+          🔖
+        </button>
       </div>
     `;
     list.appendChild(card);
   });
 }
 
-async function translateRedditPost(idx) {
-  const post = state.redditPosts[idx];
-  if (!post) return;
-  toast('Traduzindo post...');
-  const titleEl = $(`reddit-title-${idx}`);
-  const bodyEl = $(`reddit-body-${idx}`);
-  if (titleEl) titleEl.textContent = await translateToPt(post.title);
-  if (bodyEl && post.selftext) bodyEl.textContent = await translateToPt(post.selftext.slice(0, 450));
-  toast('Traduzido', 'ok');
+async function translateSingleReddit(idx) {
+  const p = state.redditPosts[idx];
+  if (!p) return;
+  toast('Traduzindo...');
+  const tEl = $(`r-title-${idx}`), bEl = $(`r-body-${idx}`);
+  if (tEl) tEl.textContent = await translateToPt(p.title);
+  if (bEl && p.selftext) bEl.textContent = await translateToPt(p.selftext.slice(0, 450));
+}
+
+async function translateAllVisibleReddit() {
+  for (let i = 0; i < Math.min(state.redditPosts.length, 10); i++) {
+    await translateSingleReddit(i);
+  }
+}
+
+async function openRedditPostModal(idx) {
+  const p = state.redditPosts[idx];
+  if (!p) return;
+  state.activeRedditPost = p;
+  $('rModalSub').textContent = `r/${p.subreddit} · u/${p.author}`;
+  const media = getRedditMediaInfo(p);
+
+  $('rModalBody').innerHTML = `
+    <h3 id="rm-title" class="text-base font-bold text-white leading-snug">${escapeHtml(p.title)}</h3>
+    ${p.selftext ? `<div id="rm-text" class="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed bg-white/[0.03] p-3 rounded-xl border border-white/10">${escapeHtml(p.selftext)}</div>` : ''}
+    ${media?.type === 'video' ? `<video src="${escapeHtml(media.url)}" controls autoplay playsinline class="w-full rounded-xl max-h-80 bg-black"></video>` : ''}
+    ${media?.type === 'image' ? `<img src="${escapeHtml(media.url)}" class="w-full rounded-xl">` : ''}
+    ${media ? `<button onclick="directDownloadMedia('${escapeHtml(media.url)}', 'reddit-${p.id}.${media.type === 'video' ? 'mp4' : 'jpg'}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs btn">⬇ Baixar ${media.type === 'video' ? 'Vídeo MP4' : 'Imagem HD'}</button>` : ''}
+    <div class="pt-2 border-t border-white/10">
+      <div class="text-xs font-bold text-slate-400 mb-2">💬 Principais Comentários</div>
+      <div id="rm-comments" class="space-y-2.5 text-xs text-slate-300">Carregando comentários...</div>
+    </div>
+  `;
+  $('redditPostModal').classList.remove('hidden');
+
+  try {
+    const resp = await fetch(`https://www.reddit.com${p.permalink}.json?limit=15&raw_json=1`);
+    const json = await resp.json();
+    const comments = (json?.[1]?.data?.children || []).map(c => c.data).filter(c => c.body);
+    $('rm-comments').innerHTML = comments.length
+      ? comments.map(c => `
+        <div class="p-3 rounded-xl bg-[#090c10] border border-white/10 space-y-1">
+          <div class="text-[10.5px] mono text-amber-400">u/${escapeHtml(c.author)} · ▲ ${c.score}</div>
+          <div class="rm-comment-body leading-relaxed whitespace-pre-wrap">${escapeHtml(c.body)}</div>
+        </div>
+      `).join('')
+      : '<div class="text-slate-400">Sem comentários ainda.</div>';
+  } catch (_) {
+    $('rm-comments').innerHTML = '<div class="text-slate-400">Não foi possível carregar os comentários.</div>';
+  }
+}
+
+async function translateRedditModal() {
+  if (!state.activeRedditPost) return;
+  toast('Traduzindo post e comentários...');
+  const tEl = $('rm-title'), bEl = $('rm-text');
+  if (tEl) tEl.textContent = await translateToPt(state.activeRedditPost.title);
+  if (bEl && state.activeRedditPost.selftext) bEl.textContent = await translateToPt(state.activeRedditPost.selftext.slice(0, 900));
+  const cEls = document.querySelectorAll('.rm-comment-body');
+  for (let i = 0; i < Math.min(cEls.length, 6); i++) {
+    cEls[i].textContent = await translateToPt(cEls[i].textContent.slice(0, 400));
+  }
+  toast('Traduzido!', 'ok');
+}
+
+function closeRedditModal() { $('redditPostModal').classList.add('hidden'); }
+
+/* ============================================================
+   X (TWITTER) MEDIA DOWNLOADER + LEITOR + COMPOSITOR
+   ============================================================ */
+async function pasteXUrl() {
+  try {
+    const text = await navigator.clipboard.readText();
+    $('xUrlInput').value = text;
+    extractXPost();
+  } catch (_) {
+    toast('Cole o link manualmente no campo acima', 'info');
+  }
+}
+
+async function extractXPost() {
+  const rawUrl = ($('xUrlInput').value || '').trim();
+  const match = rawUrl.match(/(?:x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i);
+  if (!match) {
+    return toast('Cole um link válido de post do X (ex: x.com/user/status/123...)', 'err');
+  }
+
+  const user = match[1];
+  const tweetId = match[2];
+  const btn = $('btnExtractX');
+  const box = $('xExtractedBox');
+  btn.disabled = true;
+  btn.textContent = '⏳ Extraindo vídeo e dados do post...';
+  setLed('busy');
+
+  try {
+    // Usa API pública FxTwitter / VxTwitter para extrair vídeo MP4 HD, imagens e texto completo sem CORS/auth
+    const apiResp = await fetch(`https://api.fxtwitter.com/${encodeURIComponent(user)}/status/${tweetId}`);
+    if (!apiResp.ok) throw new Error('Post privado ou indisponível');
+    const data = await apiResp.json();
+    const tweet = data?.tweet;
+    if (!tweet) throw new Error('Não foi possível ler o tweet');
+
+    const videos = tweet.media?.videos || [];
+    const photos = tweet.media?.photos || [];
+    const bestVideo = videos[0]?.url || '';
+
+    let mediaHtml = '';
+    if (bestVideo) {
+      mediaHtml += `
+        <div class="space-y-2">
+          <video src="${escapeHtml(bestVideo)}" controls playsinline poster="${escapeHtml(videos[0]?.thumbnail_url || '')}" class="w-full rounded-xl max-h-72 bg-black border border-white/10"></video>
+          <button onclick="directDownloadMedia('${escapeHtml(bestVideo)}', 'x-${user}-${tweetId}.mp4')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs btn">
+            ⬇ Baixar Vídeo MP4 (Qualidade Máxima)
+          </button>
+        </div>`;
+    }
+    if (photos.length) {
+      mediaHtml += photos.map((ph, i) => `
+        <div class="space-y-1.5">
+          <img src="${escapeHtml(ph.url)}" class="w-full rounded-xl border border-white/10">
+          <button onclick="directDownloadMedia('${escapeHtml(ph.url)}', 'x-${user}-${tweetId}-${i+1}.jpg')" class="w-full py-2 rounded-xl bg-white/10 text-emerald-400 font-semibold text-xs btn">
+            ⬇ Baixar Imagem ${i+1}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    box.innerHTML = `
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <img src="${escapeHtml(tweet.author?.avatar_url || '')}" class="w-8 h-8 rounded-full">
+          <div>
+            <div class="text-xs font-bold text-white">${escapeHtml(tweet.author?.name || user)}</div>
+            <div class="text-[10.5px] mono text-slate-400">@${escapeHtml(tweet.author?.screen_name || user)}</div>
+          </div>
+        </div>
+        <button onclick="saveBookmark({source:'X', title:${JSON.stringify((tweet.text || 'Post do X').slice(0,100))}, url:'${escapeHtml(rawUrl)}', mediaUrl:'${escapeHtml(bestVideo || photos[0]?.url || '')}'})" class="text-xs px-2.5 py-1 rounded-lg bg-white/10 text-amber-400 btn">
+          🔖 Salvar
+        </button>
+      </div>
+      <p id="xExtractedText" class="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">${escapeHtml(tweet.text || '')}</p>
+      <div class="flex items-center gap-3 text-[11px] mono text-slate-400">
+        <span>❤️ ${fmtStars(tweet.likes)}</span>
+        <span>🔁 ${fmtStars(tweet.retweets)}</span>
+        <span>💬 ${fmtStars(tweet.replies)}</span>
+        <button onclick="translateExtractedX()" class="text-amber-400 underline ml-auto">🌐 Traduzir PT-BR</button>
+      </div>
+      ${mediaHtml || '<div class="text-[11px] text-slate-400 italic">Este post contém apenas texto (sem vídeo ou imagem anexada).</div>'}
+    `;
+    box.classList.remove('hidden');
+    toast('Post extraído com sucesso!', 'ok');
+    setLed('ok');
+  } catch (err) {
+    setLed('err');
+    toast(err.message || 'Falha ao extrair post do X', 'err');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚡ Extrair Mídia e Carregar Post';
+  }
+}
+
+async function translateExtractedX() {
+  const el = $('xExtractedText');
+  if (!el) return;
+  toast('Traduzindo...');
+  el.textContent = await translateToPt(el.textContent);
 }
 
 function updateXCounter() {
@@ -2666,235 +2159,107 @@ function updateXCounter() {
   $('xCharCount').textContent = `${len} / 280`;
 }
 
+async function translateXCompose() {
+  const ta = $('xComposeText');
+  if (!ta.value.trim()) return toast('Escreva o texto primeiro', 'err');
+  toast('Traduzindo para inglês...');
+  const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(ta.value) + '&langpair=pt|en';
+  try {
+    const r = await fetch(url);
+    const d = await r.json();
+    if (d?.responseData?.translatedText) {
+      ta.value = d.responseData.translatedText;
+      updateXCounter();
+      toast('Traduzido para inglês!', 'ok');
+    }
+  } catch (_) { toast('Falha na tradução', 'err'); }
+}
+
 function publishToX() {
   const text = ($('xComposeText').value || '').trim();
   if (!text) return toast('Escreva algo para postar', 'err');
-  const url = 'https://x.com/intent/tweet?text=' + encodeURIComponent(text);
-  window.open(url, '_blank');
+  window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
   $('xComposeText').value = '';
   updateXCounter();
 }
 
 function openXSearch() {
-  const q = ($('xQueryInput').value || '').trim();
-  if (!q) return toast('Digite uma busca ou @usuario', 'err');
-  if (q.startsWith('@')) {
+  let q = ($('xQueryInput').value || '').trim();
+  if (!q) return toast('Digite uma busca ou @perfil', 'err');
+  if (q.startsWith('@') && !q.includes(' ')) {
     window.open('https://x.com/' + encodeURIComponent(q.slice(1)), '_blank');
-  } else {
-    window.open('https://x.com/search?q=' + encodeURIComponent(q) + '&src=typed_query&f=live', '_blank');
+    return;
   }
+  if ($('xFilterVideo')?.checked) q += ' filter:native_video';
+  if ($('xFilterImages')?.checked) q += ' filter:images';
+  window.open('https://x.com/search?q=' + encodeURIComponent(q) + '&src=typed_query&f=live', '_blank');
 }
 
-function openXTopic(topic) {
-  window.open('https://x.com/search?q=' + encodeURIComponent(topic) + '&f=top', '_blank');
+function renderXProfiles() {
+  const box = $('xProfilesChips');
+  if (!box) return;
+  box.innerHTML = state.xProfiles.map((p, idx) => `
+    <div class="inline-flex items-center bg-white/5 border border-white/10 rounded-full pl-3 pr-1.5 py-1 text-xs text-sky-300">
+      <button onclick="window.open('https://x.com/${escapeHtml(p)}','_blank')" class="font-medium mr-1.5">@${escapeHtml(p)}</button>
+      <button onclick="removeXProfile(${idx})" class="text-slate-500 hover:text-rose-400 px-1">×</button>
+    </div>
+  `).join('');
+}
+
+function addCustomXProfile() {
+  const handle = prompt('Digite o @ do perfil do X (sem @):');
+  if (!handle) return;
+  const clean = handle.replace(/^@/, '').trim();
+  if (!clean) return;
+  state.xProfiles.push(clean);
+  localStorage.setItem(STORAGE_X_PROFILES, JSON.stringify(state.xProfiles));
+  renderXProfiles();
+}
+
+function removeXProfile(idx) {
+  state.xProfiles.splice(idx, 1);
+  localStorage.setItem(STORAGE_X_PROFILES, JSON.stringify(state.xProfiles));
+  renderXProfiles();
 }
 
 /* ============================================================
-   PWA — Installable
+   TRADUTOR UNIVERSAL
+   ============================================================ */
+async function translateToPt(text) {
+  if (!text || !text.trim()) return text;
+  try {
+    const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text.slice(0, 480)) + '&langpair=en|pt';
+    const r = await fetch(url);
+    const data = await r.json();
+    return data?.responseData?.translatedText || text;
+  } catch (_) {
+    return text;
+  }
+}
+
+/* ============================================================
+   PWA INSTALL
    ============================================================ */
 let deferredInstallPrompt = null;
-
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches
-    || window.navigator.standalone === true;
-}
-
-function createIconDataURL(size) {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = '#0d1117';
-  ctx.fillRect(0, 0, size, size);
-
-  const r = size * 0.18;
-  ctx.beginPath();
-  ctx.moveTo(r, 0);
-  ctx.lineTo(size - r, 0);
-  ctx.quadraticCurveTo(size, 0, size, r);
-  ctx.lineTo(size, size - r);
-  ctx.quadraticCurveTo(size, size, size - r, size);
-  ctx.lineTo(r, size);
-  ctx.quadraticCurveTo(0, size, 0, size - r);
-  ctx.lineTo(0, r);
-  ctx.quadraticCurveTo(0, 0, r, 0);
-  ctx.closePath();
-  ctx.fillStyle = '#161b22';
-  ctx.fill();
-
-  ctx.strokeStyle = '#30363d';
-  ctx.lineWidth = Math.max(2, size * 0.015);
-  ctx.stroke();
-
-  const cx = size / 2;
-  const cy = size / 2 - size * 0.06;
-  const rad = size * 0.22;
-  ctx.beginPath();
-  ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-  ctx.fillStyle = '#f59e0b';
-  ctx.fill();
-
-  ctx.fillStyle = '#0d1117';
-  ctx.font = `bold ${Math.floor(size * 0.22)}px Inter, system-ui, sans-serif`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('DP', cx, cy + 1);
-
-  ctx.fillStyle = '#8b949e';
-  ctx.font = `600 ${Math.floor(size * 0.09)}px Inter, system-ui, sans-serif`;
-  ctx.fillText('DEPLOY', cx, size * 0.78);
-
-  return canvas.toDataURL('image/png');
-}
-
-function setupManifest() {
-  const icon192 = createIconDataURL(192);
-  const icon512 = createIconDataURL(512);
-
-  let linkIcon = document.querySelector('link[rel="icon"]');
-  if (!linkIcon) {
-    linkIcon = document.createElement('link');
-    linkIcon.rel = 'icon';
-    document.head.appendChild(linkIcon);
-  }
-  linkIcon.href = icon192;
-  linkIcon.type = 'image/png';
-
-  let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
-  if (!appleIcon) {
-    appleIcon = document.createElement('link');
-    appleIcon.rel = 'apple-touch-icon';
-    document.head.appendChild(appleIcon);
-  }
-  appleIcon.href = icon192;
-
-  const manifest = {
-    name: 'Deploy Panel',
-    short_name: 'Deploy',
-    description: 'Painel mobile para GitHub, X e Reddit',
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    orientation: 'portrait-primary',
-    background_color: '#0d1117',
-    theme_color: '#0d1117',
-    icons: [
-      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
-      { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-    ]
-  };
-
-  const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-  const url = URL.createObjectURL(blob);
-
-  let linkManifest = document.querySelector('link[rel="manifest"]');
-  if (!linkManifest) {
-    linkManifest = document.createElement('link');
-    linkManifest.rel = 'manifest';
-    document.head.appendChild(linkManifest);
-  }
-  linkManifest.href = url;
-}
-
-function setupServiceWorker() {
-  if (!('serviceWorker' in navigator)) return;
-  const swCode = `
-    const CACHE = 'deploy-panel-v2';
-    self.addEventListener('install', (e) => { self.skipWaiting(); });
-    self.addEventListener('activate', (e) => { e.waitUntil(self.clients.claim()); });
-    self.addEventListener('fetch', (e) => {
-      if (e.request.mode !== 'navigate') return;
-      e.respondWith(
-        fetch(e.request)
-          .then(r => {
-            const copy = r.clone();
-            caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
-            return r;
-          })
-          .catch(() => caches.match(e.request).then(m => m || caches.match('./') || new Response('Offline', { status: 503 })))
-      );
-    });
-  `;
-  const blob = new Blob([swCode], { type: 'application/javascript' });
-  const swUrl = URL.createObjectURL(blob);
-  navigator.serviceWorker.register(swUrl, { scope: './' }).catch(() => {});
-}
-
-function updateInstallUI() {
-  const btn = document.getElementById('btnInstall');
-  const hint = document.getElementById('installHint');
-  const status = document.getElementById('installStatus');
-  const banner = document.getElementById('installBanner');
-
-  if (isStandalone()) {
-    if (btn) btn.classList.add('hidden');
-    if (hint) hint.classList.add('hidden');
-    if (status) status.classList.remove('hidden');
-    if (banner) banner.classList.add('hidden');
-    return;
-  }
-
-  if (deferredInstallPrompt) {
-    if (btn) btn.classList.remove('hidden');
-    if (hint) hint.classList.add('hidden');
-    if (banner && !sessionStorage.getItem('install_banner_dismissed')) {
-      banner.classList.remove('hidden');
-    }
-  } else {
-    if (btn) btn.classList.add('hidden');
-    if (hint) hint.classList.remove('hidden');
-  }
-}
-
 function triggerInstall() {
-  if (!deferredInstallPrompt) {
-    toast('Use o menu do Chrome → “Adicionar à tela inicial”', 'err');
-    return;
-  }
+  if (!deferredInstallPrompt) return toast('No Chrome, toque em ⋮ → Instalar aplicativo', 'info');
   deferredInstallPrompt.prompt();
-  deferredInstallPrompt.userChoice.then(choice => {
-    if (choice.outcome === 'accepted') {
-      toast('Instalado! Abra pelo ícone na tela inicial', 'ok');
-    }
-    deferredInstallPrompt = null;
-    updateInstallUI();
-  });
 }
-
-function dismissInstallBanner() {
-  sessionStorage.setItem('install_banner_dismissed', '1');
-  const banner = document.getElementById('installBanner');
-  if (banner) banner.classList.add('hidden');
-}
-
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();
   deferredInstallPrompt = e;
-  updateInstallUI();
-});
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  updateInstallUI();
-  toast('Deploy Panel instalado 🎉', 'ok');
+  $('btnInstall')?.classList.remove('hidden');
 });
 
 /* ============================================================
    INIT
    ============================================================ */
 updateTokenUI();
-history.replaceState({ view: 'repos' }, '', '#repos');
-setupManifest();
-setupServiceWorker();
-updateInstallUI();
-
+renderXProfiles();
 if (state.token) {
   loadRepos();
 } else {
-  navigate('settings', false);
+  renderRepos();
 }
 </script>
 </body>
