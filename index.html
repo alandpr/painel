@@ -109,7 +109,44 @@
     font-size: 12px;
     margin: 0 6px 8px 0;
   }
-  .chip:active { background: #27272a; color: #e4e4e7; }
+  .chip:active, .chip.on { background: #1f6feb22; color: #58a6ff; border-color: #1f6feb; }
+  .gh-card {
+    width: 100%;
+    text-align: left;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .gh-name { color: #58a6ff; font-weight: 650; font-size: 15px; }
+  .gh-topic {
+    display: inline-block;
+    background: #1f6feb33;
+    color: #58a6ff;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    margin: 0 6px 6px 0;
+  }
+  .gh-star {
+    border: 1px solid #30363d;
+    background: #21262d;
+    color: #c9d1d9;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+  .lang-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .page-btn {
+    min-width: 36px; height: 36px; border-radius: 8px;
+    border: 1px solid #30363d; background: #0d1117; color: #58a6ff;
+    font-size: 14px;
+  }
+  .page-btn.on { background: #1f6feb; color: #fff; border-color: #1f6feb; }
+  .line-clamp-3 {
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
   .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -328,37 +365,39 @@
   </section>
 
   <!-- ========== EXPLORAR (feed + busca) ========== -->
-  <section id="view-explore" class="view pt-4">
-    <div class="mb-3">
-      <h2 class="text-sm font-medium text-zinc-200">Explorar GitHub</h2>
-      <p class="text-[11px] text-zinc-500" id="exploreSubtitle">Projetos populares · role para ver</p>
+  <section id="view-explore" class="view pt-3">
+    <div class="flex items-center justify-between mb-2">
+      <h2 class="text-[15px] font-semibold text-zinc-100">Buscar</h2>
+      <span id="exploreCount" class="text-[11px] text-zinc-500"></span>
     </div>
-
-    <div class="flex gap-2 mb-3">
-      <input id="exploreSearch" type="search" placeholder="Buscar projetos..."
-        class="flex-1 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-amber-500/50"
+    <div class="flex gap-2 mb-2">
+      <input id="exploreSearch" type="search" placeholder="Buscar repositórios..."
+        class="flex-1 bg-[#0d1117] border border-[#30363d] rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#58a6ff]"
         onkeydown="if(event.key==='Enter') searchExplore()">
-      <button onclick="searchExplore()" class="bg-amber-500 text-black font-semibold text-sm px-4 rounded-lg btn shrink-0">
+      <button onclick="searchExplore()" class="bg-[#238636] text-white font-semibold text-sm px-4 rounded-lg btn shrink-0">
         Buscar
       </button>
     </div>
-
-    <div id="exploreChips" class="mb-3">
-      <button class="chip" onclick="quickExplore('pwa html css')">PWA</button>
-      <button class="chip" onclick="quickExplore('dashboard admin html')">Dashboard</button>
-      <button class="chip" onclick="quickExplore('tailwind template')">Tailwind</button>
-      <button class="chip" onclick="quickExplore('api rest javascript')">API</button>
-      <button class="chip" onclick="quickExplore('awesome list')">Awesome</button>
-      <button class="chip" onclick="quickExplore('mobile first css')">Mobile</button>
+    <div id="exploreSort" class="flex gap-2 mb-2 text-[12px]">
+      <button class="chip on" data-sort="stars" onclick="setExploreSort('stars', this)">Estrelas</button>
+      <button class="chip" data-sort="updated" onclick="setExploreSort('updated', this)">Recentes</button>
+      <button class="chip" data-sort="" onclick="setExploreSort('', this)">Relevância</button>
+    </div>
+    <div id="exploreChips" class="mb-2">
+      <button class="chip" onclick="quickExplore('pwa')">PWA</button>
+      <button class="chip" onclick="quickExplore('keyboard')">Keyboard</button>
+      <button class="chip" onclick="quickExplore('dashboard')">Dashboard</button>
+      <button class="chip" onclick="quickExplore('android')">Android</button>
       <button class="chip" onclick="loadPopularExplore()">Populares</button>
     </div>
-
+    <p class="text-[11px] text-zinc-500 mb-2" id="exploreSubtitle">Projetos populares</p>
     <div id="exploreLoading" class="hidden text-center py-16">
       <div class="led busy mx-auto mb-3"></div>
-      <p class="text-sm text-zinc-500">Carregando projetos...</p>
+      <p class="text-sm text-zinc-500">Buscando...</p>
     </div>
     <div id="exploreEmpty" class="hidden text-center py-12 text-zinc-500 text-sm"></div>
-    <div id="exploreList" class="space-y-2"></div>
+    <div id="exploreList" class="space-y-3"></div>
+    <div id="explorePager" class="hidden flex items-center justify-center gap-2 py-4"></div>
   </section>
 
   <!-- ========== EXPLORAR DETALHE ========== -->
@@ -379,11 +418,12 @@
         <p id="exRepoDesc" class="text-sm text-zinc-300 mt-3 leading-relaxed"></p>
       </div>
 
-      <div class="flex flex-wrap gap-2 text-[11px] mono text-zinc-400">
-        <span id="exRepoStars" class="panel rounded-lg px-2.5 py-1">★ —</span>
-        <span id="exRepoForks" class="panel rounded-lg px-2.5 py-1">⑂ —</span>
-        <span id="exRepoLang" class="panel rounded-lg px-2.5 py-1">—</span>
-        <span id="exRepoLicense" class="panel rounded-lg px-2.5 py-1 hidden">—</span>
+      <div id="exTopics" class="flex flex-wrap"></div>
+      <div class="flex items-center gap-3 text-[13px] text-zinc-300">
+        <span id="exRepoStars">★ —</span>
+        <span id="exRepoForks">⑂ —</span>
+        <span id="exRepoLang">—</span>
+        <span id="exRepoLicense" class="hidden">—</span>
       </div>
 
       <div class="grid grid-cols-2 gap-2">
@@ -412,12 +452,13 @@
       </div>
 
       <!-- Arquivos (secundário) -->
-      <details class="panel rounded-xl overflow-hidden">
-        <summary class="px-3 py-2.5 text-[12px] text-zinc-400 cursor-pointer select-none">
-          Arquivos na raiz
-        </summary>
-        <div id="exRepoFiles" class="px-3 pb-3 space-y-0.5 border-t border-zinc-800"></div>
-      </details>
+      <div class="panel rounded-xl overflow-hidden" style="background:#0d1117;border-color:#30363d">
+        <div class="px-3 py-2.5 border-b border-[#30363d] flex items-center gap-2">
+          <button type="button" id="btnExUp" onclick="exploreUp()" class="hidden text-[#58a6ff] text-sm btn">←</button>
+          <span id="exFilesTitle" class="text-[13px] text-zinc-300">Arquivos</span>
+        </div>
+        <div id="exRepoFiles"></div>
+      </div>
     </div>
   </section>
 
@@ -515,6 +556,10 @@ const state = {
 
   // Explorar
   exploreQuery: '',
+  explorePage: 1,
+  exploreSort: 'stars',
+  exploreTotal: 0,
+  explorePath: '',
   exploreResults: [],
   exploreRepo: null,     // detalhe do repo público
   exploreStarred: false,
@@ -1572,35 +1617,84 @@ function quickExplore(q) {
 // cache de traduções das descrições do feed
 const descCache = {};
 
-async function runExploreSearch(q, subtitle, sort = 'stars') {
+function setExploreSort(sort, btn) {
+  state.exploreSort = sort;
+  document.querySelectorAll('#exploreSort .chip').forEach(c => c.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+  state.explorePage = 1;
+  const q = ($('exploreSearch').value || '').trim();
+  if (!q) loadPopularExplore();
+  else runExploreSearch(q, 'Busca · ' + q, sort, 1);
+}
+
+function goExplorePage(p) {
+  state.explorePage = p;
+  const q = state.exploreQuery || 'stars:>10000';
+  runExploreSearch(q, $('exploreSubtitle')?.textContent || q, state.exploreSort, p);
+}
+
+const LANG_COLOR = {
+  JavaScript:'#f1e05a', TypeScript:'#3178c6', Python:'#3572A5', HTML:'#e34c26', CSS:'#563d7c',
+  Java:'#b07219', Kotlin:'#A97BFF', Go:'#00ADD8', Rust:'#dea584', C:'#555555', 'C++':'#f34b7d',
+  'C#':'#178600', PHP:'#4F5D95', Ruby:'#701516', Swift:'#F05138', Dart:'#00B4AB', Shell:'#89e051',
+  Vue:'#41b883', Lua:'#000080', Markdown:'#083fa1'
+};
+
+function timeAgo(iso) {
+  if (!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 60) return 'há ' + Math.max(1, m) + ' min';
+  const h = Math.floor(m / 60);
+  if (h < 24) return 'há ' + h + ' h';
+  const d = Math.floor(h / 24);
+  if (d < 30) return 'há ' + d + ' dia' + (d > 1 ? 's' : '');
+  const mo = Math.floor(d / 30);
+  if (mo < 12) return 'há ' + mo + ' mês' + (mo > 1 ? 'es' : '');
+  const y = Math.floor(mo / 12);
+  return 'há ' + y + ' ano' + (y > 1 ? 's' : '');
+}
+
+function fmtStars(n) {
+  n = n || 0;
+  if (n >= 1000) return (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + 'k';
+  return n.toLocaleString('pt-BR');
+}
+
+async function runExploreSearch(q, subtitle, sort, page) {
   if (!state.token) {
     toast('Configure o token em Config primeiro', 'err');
     switchTab('settings');
     return;
   }
-
+  sort = sort == null ? state.exploreSort : sort;
+  page = page || 1;
   state.exploreQuery = q;
-  if ($('exploreSubtitle')) $('exploreSubtitle').textContent = subtitle || ('Resultados · ' + q);
+  state.explorePage = page;
+  state.exploreSort = sort;
+  if ($('exploreSubtitle')) $('exploreSubtitle').textContent = subtitle || q;
   $('exploreLoading').classList.remove('hidden');
   $('exploreEmpty').classList.add('hidden');
   $('exploreList').innerHTML = '';
+  const pager = $('explorePager');
+  if (pager) pager.classList.add('hidden');
   setLed('busy');
-
   try {
-    // página aleatória 1–3 para variar o feed
-    const page = 1 + Math.floor(Math.random() * 3);
-    const resp = await gh(
-      `/search/repositories?q=${encodeURIComponent(q)}&sort=${sort}&order=desc&per_page=25&page=${page}`
-    );
+    const sortQ = sort ? `&sort=${sort}&order=desc` : '';
+    const resp = await gh(`/search/repositories?q=${encodeURIComponent(q)}${sortQ}&per_page=15&page=${page}`);
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
       throw new Error(err.message || `Erro ${resp.status}`);
     }
     const data = await resp.json();
     state.exploreResults = data.items || [];
+    state.exploreTotal = data.total_count || 0;
+    if ($('exploreCount')) {
+      const n = state.exploreTotal;
+      $('exploreCount').textContent = n ? (n > 1000 ? Math.floor(n/1000) + ' mil' : n) + ' repos' : '';
+    }
     renderExploreResults();
-    // traduz descrições em segundo plano
-    translateFeedDescriptions();
+    renderExplorePager();
     setLed('');
   } catch (err) {
     setLed('err');
@@ -1612,36 +1706,30 @@ async function runExploreSearch(q, subtitle, sort = 'stars') {
   }
 }
 
-// feeds variados (não fica sempre a mesma lista)
-const FEED_MODES = [
-  { q: 'stars:>15000', sort: 'stars', label: 'Populares no GitHub' },
-  { q: 'stars:>5000 pushed:>' + daysAgo(14), sort: 'updated', label: 'Atualizados recentemente' },
-  { q: 'stars:>3000 created:>' + daysAgo(90), sort: 'stars', label: 'Em alta (últimos meses)' },
-  { q: 'topic:awesome stars:>1000', sort: 'stars', label: 'Listas Awesome' },
-  { q: 'topic:pwa stars:>500', sort: 'updated', label: 'PWA em destaque' }
-];
-let feedModeIndex = 0;
-
-function daysAgo(n) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+function renderExplorePager() {
+  const el = $('explorePager');
+  if (!el) return;
+  const pages = Math.min(10, Math.ceil((state.exploreTotal || 0) / 15));
+  if (pages <= 1) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const cur = state.explorePage;
+  let html = `<button class="page-btn" ${cur<=1?'disabled':''} onclick="goExplorePage(${cur-1})">‹</button>`;
+  for (let i = 1; i <= pages; i++) {
+    html += `<button class="page-btn ${i===cur?'on':''}" onclick="goExplorePage(${i})">${i}</button>`;
+  }
+  html += `<button class="page-btn" ${cur>=pages?'disabled':''} onclick="goExplorePage(${cur+1})">›</button>`;
+  el.innerHTML = html;
 }
 
 function loadPopularExplore() {
   $('exploreSearch').value = '';
-  const mode = FEED_MODES[feedModeIndex % FEED_MODES.length];
-  feedModeIndex++;
-  return runExploreSearch(mode.q, mode.label + ' · role para ver', mode.sort);
+  return runExploreSearch('stars:>20000', 'Populares no GitHub', 'stars', 1);
 }
 
 function searchExplore() {
   const q = ($('exploreSearch').value || '').trim();
-  if (!q) {
-    loadPopularExplore();
-    return;
-  }
-  runExploreSearch(q, 'Busca · ' + q, 'stars');
+  if (!q) { loadPopularExplore(); return; }
+  runExploreSearch(q, 'Resultados · ' + q, state.exploreSort || 'stars', 1);
 }
 
 function renderExploreResults() {
@@ -1653,30 +1741,53 @@ function renderExploreResults() {
     return;
   }
   $('exploreEmpty').classList.add('hidden');
-
-  state.exploreResults.forEach((repo, idx) => {
-    const row = document.createElement('button');
-    row.className = 'row w-full text-left panel rounded-xl p-3 btn fade';
-    row.onclick = () => openExploreRepo(repo.full_name);
-    const original = repo.description || '';
-    const cached = original ? descCache[original] : null;
-    const desc = cached
-      ? escapeHtml(cached).slice(0, 140)
-      : (original ? escapeHtml(original).slice(0, 140) : '<span class="text-zinc-600">Sem descrição</span>');
+  state.exploreResults.forEach(repo => {
+    const row = document.createElement('div');
+    row.className = 'gh-card fade';
+    const topics = (repo.topics || []).slice(0, 5).map(t => `<span class="gh-topic">${escapeHtml(t)}</span>`).join('');
+    const color = LANG_COLOR[repo.language] || '#8b949e';
+    const updated = timeAgo(repo.pushed_at || repo.updated_at);
     row.innerHTML = `
-      <div class="flex items-start gap-3">
-        <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-9 h-9 rounded-lg bg-zinc-800 shrink-0" alt="">
-        <div class="min-w-0 flex-1">
-          <div class="text-[13px] font-medium text-zinc-100 truncate">${escapeHtml(repo.full_name)}</div>
-          <div class="text-[11px] text-zinc-500 mt-0.5 line-clamp-2" data-desc-idx="${idx}">${desc}</div>
-          <div class="flex flex-wrap gap-2 mt-1.5 text-[10px] mono text-zinc-500">
-            <span>★ ${repo.stargazers_count?.toLocaleString('pt-BR') || 0}</span>
-            ${repo.language ? `<span>${escapeHtml(repo.language)}</span>` : ''}
-          </div>
-        </div>
+      <div class="flex items-start gap-2">
+        <img src="${escapeHtml(repo.owner?.avatar_url || '')}" class="w-8 h-8 rounded-full bg-zinc-800 shrink-0" alt="">
+        <button type="button" class="gh-name text-left truncate flex-1 btn" data-open>${escapeHtml(repo.full_name)}</button>
+        <button type="button" class="gh-star btn" data-star>☆ Star</button>
+      </div>
+      <button type="button" class="block w-full text-left mt-2 btn" data-open>
+        <div class="text-[14px] text-zinc-100 leading-snug line-clamp-3">${escapeHtml(repo.description || '')}</div>
+      </button>
+      ${topics ? `<div class="mt-2">${topics}</div>` : ''}
+      <div class="mt-2 text-[12px] text-zinc-400 flex flex-wrap gap-x-2 gap-y-1 items-center">
+        ${repo.language ? `<span class="inline-flex items-center gap-1"><span class="lang-dot" style="background:${color}"></span>${escapeHtml(repo.language)}</span>` : ''}
+        <span>★ ${fmtStars(repo.stargazers_count)}</span>
+        ${updated ? `<span>Atualizado ${updated}</span>` : ''}
       </div>`;
+    row.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openExploreRepo(repo.full_name));
+    const starBtn = row.querySelector('[data-star]');
+    starBtn.onclick = (e) => { e.stopPropagation(); quickStar(repo.full_name, starBtn); };
     list.appendChild(row);
   });
+}
+
+async function quickStar(full, btn) {
+  btn.disabled = true;
+  try {
+    const check = await gh(`/user/starred/${full}`);
+    if (check.status === 204) {
+      await gh(`/user/starred/${full}`, { method: 'DELETE' });
+      btn.textContent = '☆ Star';
+      toast('Estrela removida', 'ok');
+    } else {
+      const resp = await gh(`/user/starred/${full}`, { method: 'PUT', body: '' });
+      if (resp.status !== 204 && resp.status !== 200) throw new Error('Não estrelou');
+      btn.textContent = '★ Star';
+      toast('Estrelado', 'ok');
+    }
+  } catch (err) {
+    toast(err.message || 'Falha ao estrelar', 'err');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 /** Traduz descrições do feed (em segundo plano, com cache) */
@@ -1910,9 +2021,15 @@ async function openExploreRepo(fullName) {
     $('exRepoOwner').textContent = repo.full_name;
     state.descOriginal = repo.description || 'Sem descrição';
     $('exRepoDesc').textContent = state.descOriginal;
-    $('exRepoStars').textContent = `★ ${(repo.stargazers_count || 0).toLocaleString('pt-BR')}`;
-    $('exRepoForks').textContent = `⑂ ${(repo.forks_count || 0).toLocaleString('pt-BR')}`;
-    $('exRepoLang').textContent = repo.language || '—';
+    const topicsEl = $('exTopics');
+    if (topicsEl) {
+      topicsEl.innerHTML = (repo.topics || []).slice(0, 8).map(t => `<span class="gh-topic">${escapeHtml(t)}</span>`).join('');
+    }
+    $('exRepoStars').textContent = `★ ${fmtStars(repo.stargazers_count)}`;
+    $('exRepoForks').textContent = `⑂ ${fmtStars(repo.forks_count)}`;
+    $('exRepoLang').innerHTML = repo.language
+      ? `<span class="lang-dot" style="background:${LANG_COLOR[repo.language] || '#8b949e'}"></span> ${escapeHtml(repo.language)}`
+      : '—';
     if (repo.license?.spdx_id) {
       $('exRepoLicense').textContent = repo.license.spdx_id;
       $('exRepoLicense').classList.remove('hidden');
@@ -1930,22 +2047,7 @@ async function openExploreRepo(fullName) {
       $('exRepoReadme').innerHTML = '<p class="text-zinc-500">Este repositório não tem README.</p>';
     }
 
-    const filesEl = $('exRepoFiles');
-    filesEl.innerHTML = '';
-    if (!files.length) {
-      filesEl.innerHTML = `<div class="text-[12px] text-zinc-500 py-2">Pasta vazia ou inacessível</div>`;
-    } else {
-      files.slice(0, 50).forEach(f => {
-        const isDir = f.type === 'dir';
-        const row = document.createElement('div');
-        row.className = 'flex items-center gap-2 px-1 py-2 text-[12px]';
-        row.innerHTML = `
-          <span class="w-5 text-center">${isDir ? '📁' : fileIcon(f.name)}</span>
-          <span class="mono text-zinc-300 truncate flex-1">${escapeHtml(f.name)}</span>
-          <span class="text-[10px] text-zinc-600 mono">${!isDir && f.size != null ? formatSize(f.size) : ''}</span>`;
-        filesEl.appendChild(row);
-      });
-    }
+    renderPublicFiles(files, '');
 
     $('exploreRepoLoading').classList.add('hidden');
     $('exploreRepoContent').classList.remove('hidden');
@@ -1955,6 +2057,85 @@ async function openExploreRepo(fullName) {
     setLed('err');
     toast(err.message, 'err');
     navigate('explore', false);
+  }
+}
+
+function renderPublicFiles(files, path) {
+  state.explorePath = path || '';
+  const title = $('exFilesTitle');
+  const up = $('btnExUp');
+  if (title) title.textContent = path || 'Arquivos';
+  if (up) up.classList.toggle('hidden', !path);
+  const filesEl = $('exRepoFiles');
+  filesEl.innerHTML = '';
+  if (!files.length) {
+    filesEl.innerHTML = `<div class="text-[13px] text-zinc-500 px-3 py-3">Pasta vazia</div>`;
+    return;
+  }
+  files.slice(0, 80).forEach(f => {
+    const isDir = f.type === 'dir';
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'w-full flex items-center gap-3 px-3 py-3 text-left border-b border-[#21262d] btn';
+    row.innerHTML = `
+      <span class="text-[#8b949e]">${isDir ? '📁' : '📄'}</span>
+      <span class="text-[14px] ${isDir ? 'text-[#58a6ff]' : 'text-zinc-200'} truncate flex-1">${escapeHtml(f.name)}</span>
+      <span class="text-[11px] text-zinc-500">${isDir ? '' : (f.size != null ? formatSize(f.size) : '')}</span>`;
+    row.onclick = () => isDir ? openPublicDir(f.path) : openPublicFile(f);
+    filesEl.appendChild(row);
+  });
+}
+
+async function openPublicDir(path) {
+  if (!state.exploreRepo) return;
+  setLed('busy');
+  try {
+    const resp = await gh(`/repos/${state.exploreRepo.full_name}/contents/${path}`);
+    if (!resp.ok) throw new Error('Não abriu a pasta');
+    let items = await resp.json();
+    if (!Array.isArray(items)) items = [items];
+    items.sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : (a.type === 'dir' ? -1 : 1));
+    renderPublicFiles(items, path);
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  }
+}
+
+function exploreUp() {
+  const parts = (state.explorePath || '').split('/').filter(Boolean);
+  parts.pop();
+  const parent = parts.join('/');
+  if (!parent) {
+    gh(`/repos/${state.exploreRepo.full_name}/contents`).then(async resp => {
+      let items = await resp.json();
+      if (!Array.isArray(items)) items = [items];
+      items.sort((a,b) => a.type === b.type ? a.name.localeCompare(b.name) : (a.type === 'dir' ? -1 : 1));
+      renderPublicFiles(items, '');
+    }).catch(() => toast('Não voltou a pasta', 'err'));
+  } else openPublicDir(parent);
+}
+
+async function openPublicFile(f) {
+  if (/\.(png|jpe?g|gif|webp|zip|apk|pdf|mp4|jar)$/i.test(f.name)) {
+    if (f.download_url) window.open(f.download_url, '_blank');
+    else toast('Arquivo binário', 'err');
+    return;
+  }
+  setLed('busy');
+  try {
+    const resp = await gh(`/repos/${state.exploreRepo.full_name}/contents/${f.path}`, {
+      headers: { Accept: 'application/vnd.github.raw' }
+    });
+    if (!resp.ok) throw new Error('Não abriu');
+    const text = await resp.text();
+    $('exRepoReadme').innerHTML = `<div class="text-[12px] text-[#58a6ff] mb-2">${escapeHtml(f.path)}</div><pre><code>${escapeHtml(text.slice(0, 60000))}</code></pre>`;
+    $('exRepoReadme').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setLed('');
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
   }
 }
 
