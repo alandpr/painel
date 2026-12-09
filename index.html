@@ -1423,11 +1423,9 @@ function updateLineNumbers() {
   const editor = $('codeEditor');
   const gutter = $('lineGutter');
   if (!editor || !gutter) return;
-  const lines = (editor.value || '').split('
-').length;
+  const lines = (editor.value || '').split('\n').length;
   let nums = '';
-  for (let i = 1; i <= lines; i++) nums += i + '
-';
+  for (let i = 1; i <= lines; i++) nums += i + '\n';
   gutter.textContent = nums;
 }
 
@@ -2204,9 +2202,7 @@ async function fetchReadmeHtml(fullName, defaultBranch) {
 
 async function renderReadmeHtml(md, fullName, defaultBranch) {
   if (!md) return '<p class="text-[#8b949e]">Este repositório não tem README.</p>';
-  const text = md.length > 100000 ? md.slice(0, 100000) + '
-
-_(README truncado na visualização)_' : md;
+  const text = md.length > 100000 ? md.slice(0, 100000) + '\n\n_(README truncado na visualização)_' : md;
   let html = '';
   try {
     const resp = await gh('/markdown', {
