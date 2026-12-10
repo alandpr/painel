@@ -524,14 +524,15 @@
     </div>
 
     <!-- Comunidades Rápidas -->
-    <div class="flex gap-1.5 overflow-x-auto pb-2.5 no-scrollbar">
+    <div class="flex gap-1.5 overflow-x-auto pb-2.5 no-scrollbar" id="redditSubs">
+      <button class="chip" data-sub="__home" onclick="loadRedditHome(this)">Para você</button>
       <button class="chip reddit-on" data-sub="programming" onclick="loadSubreddit('programming', this)">r/programming</button>
       <button class="chip" data-sub="brasil" onclick="loadSubreddit('brasil', this)">r/brasil</button>
+      <button class="chip" data-sub="tecnologia" onclick="loadSubreddit('tecnologia', this)">r/tecnologia</button>
       <button class="chip" data-sub="selfhosted" onclick="loadSubreddit('selfhosted', this)">r/selfhosted</button>
-      <button class="chip" data-sub="homeassistant" onclick="loadSubreddit('homeassistant', this)">r/homeassistant</button>
       <button class="chip" data-sub="artificial" onclick="loadSubreddit('artificial', this)">r/artificial</button>
       <button class="chip" data-sub="videos" onclick="loadSubreddit('videos', this)">r/videos</button>
-      <button class="chip" data-sub="memes" onclick="loadSubreddit('memes', this)">r/memes</button>
+      <button class="chip" onclick="addRedditInterest()">+ comunidade</button>
     </div>
 
     <div id="redditLoading" class="hidden text-center py-14">
@@ -551,6 +552,16 @@
         <p class="text-[11px] text-slate-400">Baixe vídeos, leia posts completos, threads e publique</p>
       </div>
       <span id="xStatusTag" class="text-[10px] mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">Pronto</span>
+    </div>
+
+    <div class="card rounded-2xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-white">Feed · perfis que você segue aqui</span>
+        <button onclick="loadXFeed()" class="text-[11px] font-semibold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg btn">↻ Atualizar</button>
+      </div>
+      <div id="xFeedChips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <div id="xFeedLoading" class="hidden text-center py-6 text-xs text-slate-400">Carregando posts...</div>
+      <div id="xFeedList" class="space-y-2.5"></div>
     </div>
 
     <!-- EXTRATOR E DOWNLOADER DE VÍDEOS / IMAGENS DO X -->
@@ -848,6 +859,8 @@ const state = {
   redditPosts: [],
   autoTranslateReddit: false,
   activeRedditPost: null,
+  redditInterests: ['programming','brasil','tecnologia','selfhosted','artificial'],
+  xFeedLoaded: false,
 
   // X Profiles & Bookmarks
   xProfiles: JSON.parse(localStorage.getItem(STORAGE_X_PROFILES) || '["elonmusk","sama","AnthropicAI","github","home_assistant"]'),
@@ -896,6 +909,8 @@ function switchTab(tab) {
   } else if (tab === 'x') {
     navigate('x', true);
     renderXProfiles();
+    renderXFeedChips();
+    if (!state.xFeedLoaded) loadXFeed();
   } else if (tab === 'settings') {
     navigate('settings', true);
   }
@@ -1837,13 +1852,31 @@ async function openPublicDir(path) {
 function exploreUp() {
   const parts = (state.explorePath || '').split('/').filter(Boolean);
   parts.pop();
-  openPublicDir(parts.join('/'));
+  const parent = parts.join('/');
+  if (!parent) {
+    gh('/repos/' + state.exploreRepo.full_name + '/contents').then(async (resp) => {
+      const items = await resp.json();
+      renderPublicFiles(Array.isArray(items) ? items : [], '');
+    }).catch(() => toast('Não voltou a pasta', 'err'));
+    return;
+  }
+  openPublicDir(parent);
 }
 async function toggleStar() {
   if (!state.exploreRepo) return;
   const full = state.exploreRepo.full_name;
-  await gh(`/user/starred/${full}`, { method: 'PUT', body: '' });
-  toast('Estrelado!', 'ok');
+  try {
+    const check = await gh('/user/starred/' + full);
+    if (check.status === 204) {
+      await gh('/user/starred/' + full, { method: 'DELETE' });
+      toast('Estrela removida', 'ok');
+    } else {
+      await gh('/user/starred/' + full, { method: 'PUT', body: '', headers: { 'Content-Length': '0' } });
+      toast('Estrelado!', 'ok');
+    }
+  } catch (err) {
+    toast(err.message || 'Falha ao estrelar', 'err');
+  }
 }
 function downloadRepoZip() {
   if (!state.exploreRepo) return;
@@ -1868,6 +1901,61 @@ function toggleRedditAutoTranslate(btn) {
   if (state.autoTranslateReddit) translateAllVisibleReddit();
 }
 
+async function fetchTextSmart(url) {
+  try {
+    const direct = await fetch(url);
+    if (direct.ok) return await direct.text();
+  } catch (_) {}
+  const proxied = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+  const resp = await fetch(proxied);
+  if (!resp.ok) throw new Error('Sem acesso agora');
+  return await resp.text();
+}
+
+async function fetchJsonSmart(url) {
+  const text = await fetchTextSmart(url);
+  try { return JSON.parse(text); } catch (_) { throw new Error('Resposta inválida'); }
+}
+
+function addRedditInterest() {
+  const name = prompt('Nome da comunidade, sem o r/ (ex: android):');
+  if (!name) return;
+  const clean = name.replace(/^r\//i, '').trim();
+  if (!clean) return;
+  loadSubreddit(clean);
+}
+
+async function loadRedditHome(chipBtn) {
+  if (chipBtn) {
+    document.querySelectorAll('#view-reddit .chip[data-sub]').forEach(c => c.classList.remove('reddit-on'));
+    chipBtn.classList.add('reddit-on');
+  }
+  state.currentSubreddit = 'para você';
+  updateHeader();
+  $('redditLoadingSub').textContent = 'para você';
+  $('redditLoading').classList.remove('hidden');
+  $('redditList').innerHTML = '';
+  setLed('busy');
+  const subs = ['programming', 'brasil', 'tecnologia', 'selfhosted', 'artificial'];
+  try {
+    const batches = await Promise.all(subs.map(async (sub) => {
+      try {
+        const json = await fetchJsonSmart(`https://www.reddit.com/r/${encodeURIComponent(sub)}/hot.json?limit=6&raw_json=1`);
+        return (json?.data?.children || []).map(c => c.data).filter(p => p && !p.stickied);
+      } catch (_) { return []; }
+    }));
+    const posts = batches.flat().sort((a, b) => (b.ups || 0) - (a.ups || 0));
+    if (!posts.length) throw new Error('vazio');
+    state.redditPosts = posts;
+    renderRedditPosts(posts);
+    setLed('');
+  } catch (_) {
+    setLed('err');
+    $('redditList').innerHTML = `<div class="card rounded-2xl p-5 text-center text-xs text-slate-400">Não consegui montar o feed agora. Tenta uma comunidade específica.</div>`;
+  } finally {
+    $('redditLoading').classList.add('hidden');
+  }
+}
 async function loadSubreddit(sub, chipBtn = null) {
   const cleanSub = sub.replace(/^r\//i, '').trim() || 'programming';
   state.currentSubreddit = cleanSub;
@@ -1884,9 +1972,7 @@ async function loadSubreddit(sub, chipBtn = null) {
   setLed('busy');
 
   try {
-    const resp = await fetch(`https://www.reddit.com/r/${encodeURIComponent(cleanSub)}/${state.redditSort}.json?limit=25&raw_json=1`);
-    if (!resp.ok) throw new Error('Subreddit não encontrado');
-    const json = await resp.json();
+    const json = await fetchJsonSmart(`https://www.reddit.com/r/${encodeURIComponent(cleanSub)}/${state.redditSort}.json?limit=25&raw_json=1`);
     const posts = (json?.data?.children || []).map(c => c.data).filter(p => !p.stickied);
     state.redditPosts = posts;
     renderRedditPosts(posts);
@@ -1908,8 +1994,7 @@ async function searchReddit() {
   $('redditLoading').classList.remove('hidden');
   $('redditList').innerHTML = '';
   try {
-    const resp = await fetch(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=${state.redditSort}&limit=25&raw_json=1`);
-    const json = await resp.json();
+    const json = await fetchJsonSmart(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=${state.redditSort}&limit=25&raw_json=1`);
     state.redditPosts = (json?.data?.children || []).map(c => c.data);
     renderRedditPosts(state.redditPosts);
   } catch (_) {
@@ -2195,12 +2280,104 @@ function openXSearch() {
   window.open('https://x.com/search?q=' + encodeURIComponent(q) + '&src=typed_query&f=live', '_blank');
 }
 
+function renderXFeedChips() {
+  const box = $('xFeedChips');
+  if (!box) return;
+  const all = `<button class="chip x-on" onclick="loadXFeed()">Para você</button>`;
+  box.innerHTML = all + state.xProfiles.map(p =>
+    `<button class="chip" onclick="loadXFeed('${escapeHtml(p)}', this)">@${escapeHtml(p)}</button>`
+  ).join('');
+}
+
+async function tweetsOf(handle) {
+  const url = 'https://syndication.twitter.com/srv/timeline-profile/screen-name/' + encodeURIComponent(handle);
+  const html = await fetchTextSmart(url);
+  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+  if (!m) return [];
+  let data;
+  try { data = JSON.parse(m[1]); } catch (_) { return []; }
+  const tweets = [];
+  const seen = new Set();
+  (function walk(o) {
+    if (!o || tweets.length >= 8) return;
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (typeof o !== 'object') return;
+    if (typeof o.full_text === 'string' && (o.id_str || o.id)) {
+      const id = String(o.id_str || o.id);
+      if (!seen.has(id)) {
+        seen.add(id);
+        const author = (o.user && o.user.screen_name) || handle;
+        tweets.push({
+          id,
+          handle: author,
+          text: o.full_text,
+          likes: o.favorite_count || 0,
+          url: 'https://x.com/' + author + '/status/' + id
+        });
+      }
+    }
+    Object.keys(o).forEach(k => walk(o[k]));
+  })(data);
+  return tweets.filter(t => !t.handle || t.handle.toLowerCase() === String(handle).toLowerCase()).slice(0, 5);
+}
+
+async function loadXFeed(onlyHandle, chipBtn) {
+  renderXFeedChips();
+  if (chipBtn) {
+    document.querySelectorAll('#xFeedChips .chip').forEach(c => c.classList.remove('x-on'));
+    chipBtn.classList.add('x-on');
+  }
+  const handles = onlyHandle ? [onlyHandle] : state.xProfiles.slice(0, 5);
+  const list = $('xFeedList');
+  const loading = $('xFeedLoading');
+  if (!list) return;
+  list.innerHTML = '';
+  if (loading) loading.classList.remove('hidden');
+  setLed('busy');
+  let any = false;
+  for (const handle of handles) {
+    try {
+      const tweets = await tweetsOf(handle);
+      if (!tweets.length) continue;
+      any = true;
+      const block = document.createElement('div');
+      block.className = 'space-y-2';
+      block.innerHTML = `<div class="text-[12px] font-bold text-sky-300">@${escapeHtml(handle)}</div>` +
+        tweets.map(t => `
+          <div class="rounded-xl bg-[#090c10] border border-white/10 p-3 space-y-2">
+            <p class="text-[13px] text-slate-100 leading-snug whitespace-pre-wrap">${escapeHtml(t.text)}</p>
+            <div class="flex gap-2 items-center">
+              <span class="text-[11px] text-slate-500">♥ ${fmtStars(t.likes)}</span>
+              <button type="button" class="text-[11px] font-semibold text-white bg-[#1d9bf0] px-2.5 py-1.5 rounded-lg btn" data-url="${escapeHtml(t.url)}">Ver mídia</button>
+              <button type="button" class="text-[11px] text-slate-300 bg-white/5 px-2.5 py-1.5 rounded-lg btn" onclick="window.open('${escapeHtml(t.url)}','_blank')">Abrir no X</button>
+            </div>
+          </div>`).join('');
+      block.querySelectorAll('[data-url]').forEach(btn => {
+        btn.onclick = () => {
+          $('xUrlInput').value = btn.getAttribute('data-url');
+          extractXPost();
+          $('xExtractedBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+      });
+      list.appendChild(block);
+    } catch (_) {}
+  }
+  if (loading) loading.classList.add('hidden');
+  state.xFeedLoaded = true;
+  if (!any) {
+    list.innerHTML = `<div class="text-xs text-slate-400 leading-relaxed">Não consegui puxar o feed agora. Os perfis continuam nos botões abaixo, e colar o link do post ainda baixa o vídeo.</div>`;
+    setLed('err');
+  } else {
+    setLed('');
+  }
+}
+
 function renderXProfiles() {
   const box = $('xProfilesChips');
   if (!box) return;
   box.innerHTML = state.xProfiles.map((p, idx) => `
     <div class="inline-flex items-center bg-white/5 border border-white/10 rounded-full pl-3 pr-1.5 py-1 text-xs text-sky-300">
-      <button onclick="window.open('https://x.com/${escapeHtml(p)}','_blank')" class="font-medium mr-1.5">@${escapeHtml(p)}</button>
+      <button onclick="loadXFeed('${escapeHtml(p)}')" class="font-medium mr-1.5">@${escapeHtml(p)}</button>
       <button onclick="removeXProfile(${idx})" class="text-slate-500 hover:text-rose-400 px-1">×</button>
     </div>
   `).join('');
@@ -2214,12 +2391,14 @@ function addCustomXProfile() {
   state.xProfiles.push(clean);
   localStorage.setItem(STORAGE_X_PROFILES, JSON.stringify(state.xProfiles));
   renderXProfiles();
+  renderXFeedChips();
 }
 
 function removeXProfile(idx) {
   state.xProfiles.splice(idx, 1);
   localStorage.setItem(STORAGE_X_PROFILES, JSON.stringify(state.xProfiles));
   renderXProfiles();
+  renderXFeedChips();
 }
 
 /* ============================================================
@@ -2231,7 +2410,9 @@ async function translateToPt(text) {
     const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(text.slice(0, 480)) + '&langpair=en|pt';
     const r = await fetch(url);
     const data = await r.json();
-    return data?.responseData?.translatedText || text;
+    const out = data?.responseData?.translatedText || text;
+    if (/MYMEMORY|QUERY LENGTH|YOU USED ALL/i.test(out)) return text;
+    return out;
   } catch (_) {
     return text;
   }
@@ -2256,6 +2437,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
    ============================================================ */
 updateTokenUI();
 renderXProfiles();
+renderXFeedChips();
 if (state.token) {
   loadRepos();
 } else {
