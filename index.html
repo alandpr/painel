@@ -337,6 +337,10 @@
       <input type="file" id="uploadInputAsIndex" class="hidden" onchange="handleUpload(event, 'index.html')">
     </div>
 
+    <div id="iaInbox" class="hidden card rounded-2xl p-3.5 mb-3 border-sky-500/30">
+      <div class="text-[11px] mono uppercase tracking-wider text-sky-400 font-bold mb-1">Pasta da IA</div>
+      <p class="text-[12px] text-slate-300 leading-relaxed">Abra o arquivo e toque em <b>Publicar site</b>. O index atual vai para o backup.</p>
+    </div>
     <div id="browserLoading" class="hidden text-center py-12 text-slate-400 text-sm">Carregando arquivos...</div>
     <div id="browserList" class="card rounded-2xl divide-y divide-white/5 overflow-hidden"></div>
   </section>
@@ -361,6 +365,9 @@
         <button onclick="downloadCurrentFile()" class="text-[11px] mono text-slate-300 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1.5 btn" title="Baixar">⬇</button>
         <button onclick="deleteCurrentFile()" class="text-[11px] font-semibold text-rose-400 bg-rose-500/15 border border-rose-500/30 rounded-lg px-2.5 py-1.5 btn">Excluir</button>
         <div class="flex-1"></div>
+        <button onclick="publishCurrentAsIndex()" id="btnPublishIndex" class="hidden text-[12px] font-bold bg-emerald-500 text-black rounded-lg px-3 py-1.5 btn">
+          Publicar site
+        </button>
         <button onclick="openCommitModal()" id="btnCommit" class="text-[12px] font-bold bg-amber-500 text-black rounded-lg px-4 py-1.5 btn">
           Commit
         </button>
@@ -488,163 +495,6 @@
     </div>
   </section>
 
-  <!-- ========== REDDIT CLIENTE COMPLETO ========== -->
-  <section id="view-reddit" class="view pt-3.5">
-    <div class="flex items-center justify-between mb-2.5">
-      <div>
-        <h2 class="text-[15px] font-bold text-white flex items-center gap-2">
-          <span class="text-[#ff5722]">●</span> Reddit Client
-        </h2>
-        <p class="text-[11px] text-slate-400">Feed nativo, comentários, vídeos e download direto</p>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button id="btnAutoTransReddit" onclick="toggleRedditAutoTranslate(this)" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 text-slate-300 btn">
-          🌐 PT-BR
-        </button>
-        <button onclick="loadSubreddit(state.currentSubreddit)" class="text-[12px] mono text-[#ff8a65] px-2.5 py-1.5 rounded-xl border border-[#ff5722]/40 bg-[#ff5722]/15 btn">↻</button>
-      </div>
-    </div>
-
-    <!-- Busca Subreddit ou Global -->
-    <div class="flex gap-2 mb-2.5">
-      <input id="redditSearchInput" type="search" placeholder="r/subreddit ou buscar posts..."
-        class="flex-1 bg-[#11161d] border border-white/10 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#ff5722]"
-        onkeydown="if(event.key==='Enter') searchReddit()">
-      <button onclick="searchReddit()" class="bg-[#ff5722] text-white font-bold text-sm px-4 rounded-xl btn shrink-0">
-        Ir
-      </button>
-    </div>
-
-    <!-- Filtros de Ordenação (Hot, New, Top, Rising) -->
-    <div class="flex gap-1.5 overflow-x-auto pb-2 no-scrollbar">
-      <button class="chip reddit-on" data-rsort="hot" onclick="setRedditSort('hot', this)">🔥 Em Alta</button>
-      <button class="chip" data-rsort="new" onclick="setRedditSort('new', this)">✨ Novos</button>
-      <button class="chip" data-rsort="top" onclick="setRedditSort('top', this)">🏆 Top</button>
-      <button class="chip" data-rsort="rising" onclick="setRedditSort('rising', this)">📈 Subindo</button>
-    </div>
-
-    <!-- Comunidades Rápidas -->
-    <div class="flex gap-1.5 overflow-x-auto pb-2.5 no-scrollbar" id="redditSubs">
-      <button class="chip" data-sub="__home" onclick="loadRedditHome(this)">Para você</button>
-      <button class="chip reddit-on" data-sub="programming" onclick="loadSubreddit('programming', this)">r/programming</button>
-      <button class="chip" data-sub="brasil" onclick="loadSubreddit('brasil', this)">r/brasil</button>
-      <button class="chip" data-sub="tecnologia" onclick="loadSubreddit('tecnologia', this)">r/tecnologia</button>
-      <button class="chip" data-sub="selfhosted" onclick="loadSubreddit('selfhosted', this)">r/selfhosted</button>
-      <button class="chip" data-sub="artificial" onclick="loadSubreddit('artificial', this)">r/artificial</button>
-      <button class="chip" data-sub="videos" onclick="loadSubreddit('videos', this)">r/videos</button>
-      <button class="chip" onclick="addRedditInterest()">+ comunidade</button>
-    </div>
-
-    <div id="redditLoading" class="hidden text-center py-14">
-      <div class="led busy mx-auto mb-3"></div>
-      <p class="text-sm text-slate-400">Carregando r/<span id="redditLoadingSub">...</span></p>
-    </div>
-    <div id="redditList" class="space-y-3"></div>
-  </section>
-
-  <!-- ========== X (TWITTER) HUB + DOWNLOADER + LEITOR ========== -->
-  <section id="view-x" class="view pt-3.5 space-y-3.5">
-    <div class="flex items-center justify-between">
-      <div>
-        <h2 class="text-[15px] font-bold text-white flex items-center gap-2">
-          <span class="text-[#1d9bf0]">𝕏</span> X Command & Media Hub
-        </h2>
-        <p class="text-[11px] text-slate-400">Baixe vídeos, leia posts completos, threads e publique</p>
-      </div>
-      <span id="xStatusTag" class="text-[10px] mono px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-400 border border-sky-500/30">Pronto</span>
-    </div>
-
-    <div class="card rounded-2xl p-3.5 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-xs font-bold text-white">Feed · perfis que você segue aqui</span>
-        <button onclick="loadXFeed()" class="text-[11px] font-semibold text-sky-300 bg-sky-500/15 border border-sky-500/30 px-2.5 py-1 rounded-lg btn">↻ Atualizar</button>
-      </div>
-      <div id="xFeedChips" class="flex gap-1.5 overflow-x-auto no-scrollbar"></div>
-      <div id="xFeedLoading" class="hidden text-center py-6 text-xs text-slate-400">Carregando posts...</div>
-      <div id="xFeedList" class="space-y-2.5"></div>
-    </div>
-
-    <!-- EXTRATOR E DOWNLOADER DE VÍDEOS / IMAGENS DO X -->
-    <div class="card rounded-2xl p-4 border-sky-500/30 space-y-3">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
-          📥 Baixar Vídeo / Mídia / Ler Post do X
-        </span>
-        <span class="text-[10px] mono text-slate-400">MP4 HD · Fotos · GIFs</span>
-      </div>
-      <p class="text-xs text-slate-400 leading-relaxed">
-        Cole o link de qualquer post do X (<span class="mono text-slate-300">x.com/.../status/...</span>) para extrair o vídeo em alta resolução, baixar imagens ou ler o post sem precisar logar.
-      </p>
-      <div class="flex gap-2">
-        <input id="xUrlInput" type="url" placeholder="https://x.com/usuario/status/123456..."
-          class="flex-1 bg-[#090c10] border border-white/15 rounded-xl px-3 py-2.5 text-xs mono text-white focus:outline-none focus:border-sky-400"
-          onkeydown="if(event.key==='Enter') extractXPost()">
-        <button onclick="pasteXUrl()" class="bg-white/10 text-slate-200 text-xs font-semibold px-3 rounded-xl btn shrink-0" title="Colar">
-          📋
-        </button>
-      </div>
-      <button onclick="extractXPost()" id="btnExtractX" class="w-full py-2.5 rounded-xl bg-[#1d9bf0] text-white font-bold text-xs btn shadow-lg shadow-sky-500/20">
-        ⚡ Extrair Mídia e Carregar Post
-      </button>
-
-      <!-- Resultado Extraído do Post do X -->
-      <div id="xExtractedBox" class="hidden pt-3 border-t border-white/10 space-y-3 fade"></div>
-    </div>
-
-    <!-- COMPOSITOR DE POST / THREAD NO X -->
-    <div class="card rounded-2xl p-4 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-white">✍️ Publicar Post / Thread no X</span>
-        <span id="xCharCount" class="text-[11px] mono text-slate-400">0 / 280</span>
-      </div>
-      <textarea id="xComposeText" rows="3" maxlength="280" placeholder="O que está acontecendo? Escreva aqui para publicar direto no X..."
-        class="w-full bg-[#090c10] border border-white/10 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-sky-400"
-        oninput="updateXCounter()"></textarea>
-      <div class="flex items-center gap-2">
-        <button onclick="translateXCompose()" class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-xl btn">
-          🌐 Traduzir p/ Inglês
-        </button>
-        <div class="flex-1"></div>
-        <button onclick="publishToX()" class="bg-white text-black font-bold text-xs px-4 py-2 rounded-xl btn">
-          Postar no X ↗
-        </button>
-      </div>
-    </div>
-
-    <!-- BUSCA AVANÇADA E PERFIS MONITORADOS NO X -->
-    <div class="card rounded-2xl p-4 space-y-3">
-      <span class="text-xs font-bold text-white block">🔍 Busca Avançada & Perfis no X</span>
-      <div class="flex gap-2">
-        <input id="xQueryInput" type="search" placeholder="Buscar termo, #hashtag ou @usuario..."
-          class="flex-1 bg-[#090c10] border border-white/10 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-sky-400"
-          onkeydown="if(event.key==='Enter') openXSearch()">
-        <button onclick="openXSearch()" class="bg-sky-500/20 border border-sky-500/40 text-sky-300 font-bold text-xs px-4 rounded-xl btn shrink-0">
-          Buscar ↗
-        </button>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
-          <input type="checkbox" id="xFilterVideo" class="rounded bg-[#090c10]">
-          Somente com vídeos
-        </label>
-        <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer ml-3">
-          <input type="checkbox" id="xFilterImages" class="rounded bg-[#090c10]">
-          Somente imagens
-        </label>
-      </div>
-
-      <!-- Perfis Favoritos -->
-      <div class="pt-2 border-t border-white/10">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-[11px] mono uppercase text-slate-400">Perfis Rápidos</span>
-          <button onclick="addCustomXProfile()" class="text-[11px] text-sky-400 font-semibold">+ Adicionar @</button>
-        </div>
-        <div id="xProfilesChips" class="flex flex-wrap gap-1.5"></div>
-      </div>
-    </div>
-  </section>
-
   <!-- ========== SETTINGS ========== -->
   <section id="view-settings" class="view pt-4 space-y-3.5">
     <div class="card rounded-2xl p-4 space-y-3">
@@ -703,14 +553,6 @@
       <span class="tab-icon">🔍</span>
       <span>GitHub</span>
     </button>
-    <button type="button" class="tab-btn" id="tab-reddit" onclick="switchTab('reddit')">
-      <span class="tab-icon">🟠</span>
-      <span>Reddit</span>
-    </button>
-    <button type="button" class="tab-btn" id="tab-x" onclick="switchTab('x')">
-      <span class="tab-icon">𝕏</span>
-      <span>X Hub</span>
-    </button>
     <button type="button" class="tab-btn" id="tab-settings" onclick="switchTab('settings')">
       <span class="tab-icon">⚙️</span>
       <span>Config</span>
@@ -720,22 +562,6 @@
 
 <!-- Toast -->
 <div id="toast" class="fixed left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl text-xs mono shadow-2xl max-w-[92vw] text-center" style="bottom: calc(4.8rem + env(safe-area-inset-bottom));"></div>
-
-<!-- MODAL: POST DO REDDIT + COMENTÁRIOS + DOWNLOAD DE VÍDEO/IMAGEM -->
-<div id="redditPostModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center">
-  <div class="card rounded-t-3xl sm:rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-    <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
-      <span id="rModalSub" class="text-xs font-bold mono text-[#ff8a65]">r/subreddit</span>
-      <div class="flex items-center gap-2">
-        <button onclick="translateRedditModal()" class="text-[11px] font-semibold text-amber-400 bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 rounded-lg btn">
-          🌐 Traduzir Tudo
-        </button>
-        <button onclick="closeRedditModal()" class="text-slate-400 text-base px-2 btn">✕</button>
-      </div>
-    </div>
-    <div id="rModalBody" class="p-4 overflow-y-auto space-y-3 text-sm"></div>
-  </div>
-</div>
 
 <!-- MODAL: ITENS SALVOS (BOOKMARKS UNIFICADOS GITHUB + REDDIT + X) -->
 <div id="savedHubModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
@@ -853,17 +679,7 @@ const state = {
   readmePlainText: '',
   descOriginal: '',
 
-  // Reddit
-  currentSubreddit: 'programming',
-  redditSort: 'hot',
-  redditPosts: [],
-  autoTranslateReddit: false,
-  activeRedditPost: null,
-  redditInterests: ['programming','brasil','tecnologia','selfhosted','artificial'],
-  xFeedLoaded: false,
-
-  // X Profiles & Bookmarks
-  xProfiles: JSON.parse(localStorage.getItem(STORAGE_X_PROFILES) || '["elonmusk","sama","AnthropicAI","github","home_assistant"]'),
+  // Bookmarks
   savedItems: JSON.parse(localStorage.getItem(STORAGE_SAVED_ITEMS) || '[]'),
 
   tab: 'meus',
@@ -903,14 +719,6 @@ function switchTab(tab) {
       navigate('explore', true);
       if (!state.exploreResults.length) loadPopularExplore();
     }
-  } else if (tab === 'reddit') {
-    navigate('reddit', true);
-    if (!state.redditPosts.length) loadSubreddit(state.currentSubreddit);
-  } else if (tab === 'x') {
-    navigate('x', true);
-    renderXProfiles();
-    renderXFeedChips();
-    if (!state.xFeedLoaded) loadXFeed();
   } else if (tab === 'settings') {
     navigate('settings', true);
   }
@@ -923,8 +731,6 @@ function navigate(view, push = true) {
   if (el) el.classList.add('active');
 
   if (view === 'explore' || view === 'explore-repo') state.tab = 'explore';
-  else if (view === 'reddit') state.tab = 'reddit';
-  else if (view === 'x') state.tab = 'x';
   else if (view === 'settings') state.tab = 'settings';
   else if (['repos','browser','editor'].includes(view)) state.tab = 'meus';
 
@@ -932,7 +738,7 @@ function navigate(view, push = true) {
   const tabBtn = $('tab-' + state.tab);
   if (tabBtn) tabBtn.classList.add('active');
 
-  const hideBack = ['repos', 'settings', 'explore', 'reddit', 'x'].includes(view);
+  const hideBack = ['repos', 'settings', 'explore'].includes(view);
   $('btnBack').classList.toggle('hidden', hideBack);
 
   updateHeader();
@@ -1011,12 +817,6 @@ function updateHeader() {
   } else if (state.view === 'explore-repo' && state.exploreRepo) {
     title.textContent = state.exploreRepo.name;
     sub.textContent = state.exploreRepo.full_name;
-  } else if (state.view === 'reddit') {
-    title.textContent = `r/${state.currentSubreddit}`;
-    sub.textContent = `ordenado por ${state.redditSort}`;
-  } else if (state.view === 'x') {
-    title.textContent = 'X Media & Hub';
-    sub.textContent = 'downloader, leitor e compositor';
   }
 }
 
@@ -1318,6 +1118,8 @@ async function loadPath(path) {
   $('browserList').innerHTML = '';
   $('browserLoading').classList.remove('hidden');
   $('quickDeploy').classList.toggle('hidden', !!path);
+  const inIa = path === 'ia' || path.startsWith('ia/');
+  $('iaInbox').classList.toggle('hidden', !inIa);
 
   try {
     const { owner, name } = state.currentRepo;
@@ -1360,6 +1162,7 @@ function renderBrowser(items) {
     const isDir = item.type === 'dir';
     const isIndex = !isDir && item.path === 'index.html';
     const isBackupDir = isDir && item.path === 'backup';
+    const isIa = item.path === 'ia' || item.path.startsWith('ia/');
     const row = document.createElement('button');
     row.className = 'w-full flex items-center gap-3 px-4 py-3 text-left btn fade hover:bg-white/[0.03]';
     row.onclick = () => isDir ? loadPath(item.path) : openFile(item);
@@ -1371,6 +1174,7 @@ function renderBrowser(items) {
         <div class="flex items-center gap-2">
           <span class="text-[13.5px] ${isDir ? 'font-bold text-white' : 'mono text-slate-200'} truncate">${escapeHtml(item.name)}</span>
           ${isIndex ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">principal</span>' : ''}
+          ${isIa ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">IA</span>' : ''}
           ${isBackupDir ? '<span class="text-[9.5px] mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">restauração</span>' : ''}
         </div>
         ${sizeText ? `<div class="text-[10.5px] text-slate-400 mono mt-0.5">${sizeText}</div>` : ''}
@@ -1465,6 +1269,24 @@ function insertSnippet(str) {
   onEditorInput();
 }
 
+async function publishCurrentAsIndex() {
+  if (!state.currentFile || !state.currentRepo) return;
+  const from = state.currentFile.path;
+  if (!confirm('Publicar este arquivo como o site (index.html)?\n\nO site que está no ar agora vai para a pasta backup.')) return;
+  setLed('busy');
+  toast('Publicando...');
+  try {
+    const content = $('codeEditor').value;
+    await putFile('index.html', content, null, 'Publicar ' + from + ' como index.html');
+    toast('Site no ar. A versão anterior ficou no backup.', 'ok');
+    setLed('ok');
+    setTimeout(() => setLed(''), 2000);
+  } catch (err) {
+    setLed('err');
+    toast(err.message, 'err');
+  }
+}
+
 function downloadCurrentFile() {
   if (!state.currentFile) return;
   const blob = new Blob([state.currentFile.content], { type: 'text/plain;charset=utf-8' });
@@ -1513,7 +1335,9 @@ function openEditorUI() {
   $('editorDirty').classList.toggle('hidden', !state.dirty);
   $('btnPreview').classList.toggle('hidden', !/\.(html?|htm)$/i.test(f.path));
   const isBackup = f.path.startsWith('backup/');
+  const canPublish = !isBackup && f.path !== 'index.html' && /\.(html?|htm)$/i.test(f.path);
   $('btnCommit').classList.toggle('hidden', isBackup);
+  $('btnPublishIndex').classList.toggle('hidden', !canPublish);
   $('btnRestore').classList.toggle('hidden', !isBackup);
 
   const key = draftKey(f.path);
@@ -1885,523 +1709,6 @@ function downloadRepoZip() {
 function openRepoOnGithub() { if (state.exploreRepo) window.open(state.exploreRepo.html_url, '_blank'); }
 
 /* ============================================================
-   REDDIT SUPER-CLIENTE (FEED, VÍDEO NATIVO, DOWNLOAD & COMENTÁRIOS)
-   ============================================================ */
-function setRedditSort(sort, btn) {
-  state.redditSort = sort;
-  document.querySelectorAll('#view-reddit .chip[data-rsort]').forEach(c => c.classList.remove('reddit-on'));
-  if (btn) btn.classList.add('reddit-on');
-  loadSubreddit(state.currentSubreddit);
-}
-
-function toggleRedditAutoTranslate(btn) {
-  state.autoTranslateReddit = !state.autoTranslateReddit;
-  btn.classList.toggle('bg-amber-500/20', state.autoTranslateReddit);
-  btn.classList.toggle('text-amber-400', state.autoTranslateReddit);
-  if (state.autoTranslateReddit) translateAllVisibleReddit();
-}
-
-async function fetchTextSmart(url) {
-  try {
-    const direct = await fetch(url);
-    if (direct.ok) return await direct.text();
-  } catch (_) {}
-  const proxied = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-  const resp = await fetch(proxied);
-  if (!resp.ok) throw new Error('Sem acesso agora');
-  return await resp.text();
-}
-
-async function fetchJsonSmart(url) {
-  const text = await fetchTextSmart(url);
-  try { return JSON.parse(text); } catch (_) { throw new Error('Resposta inválida'); }
-}
-
-function addRedditInterest() {
-  const name = prompt('Nome da comunidade, sem o r/ (ex: android):');
-  if (!name) return;
-  const clean = name.replace(/^r\//i, '').trim();
-  if (!clean) return;
-  loadSubreddit(clean);
-}
-
-async function loadRedditHome(chipBtn) {
-  if (chipBtn) {
-    document.querySelectorAll('#view-reddit .chip[data-sub]').forEach(c => c.classList.remove('reddit-on'));
-    chipBtn.classList.add('reddit-on');
-  }
-  state.currentSubreddit = 'para você';
-  updateHeader();
-  $('redditLoadingSub').textContent = 'para você';
-  $('redditLoading').classList.remove('hidden');
-  $('redditList').innerHTML = '';
-  setLed('busy');
-  const subs = ['programming', 'brasil', 'tecnologia', 'selfhosted', 'artificial'];
-  try {
-    const batches = await Promise.all(subs.map(async (sub) => {
-      try {
-        const json = await fetchJsonSmart(`https://www.reddit.com/r/${encodeURIComponent(sub)}/hot.json?limit=6&raw_json=1`);
-        return (json?.data?.children || []).map(c => c.data).filter(p => p && !p.stickied);
-      } catch (_) { return []; }
-    }));
-    const posts = batches.flat().sort((a, b) => (b.ups || 0) - (a.ups || 0));
-    if (!posts.length) throw new Error('vazio');
-    state.redditPosts = posts;
-    renderRedditPosts(posts);
-    setLed('');
-  } catch (_) {
-    setLed('err');
-    $('redditList').innerHTML = `<div class="card rounded-2xl p-5 text-center text-xs text-slate-400">Não consegui montar o feed agora. Tenta uma comunidade específica.</div>`;
-  } finally {
-    $('redditLoading').classList.add('hidden');
-  }
-}
-async function loadSubreddit(sub, chipBtn = null) {
-  const cleanSub = sub.replace(/^r\//i, '').trim() || 'programming';
-  state.currentSubreddit = cleanSub;
-  updateHeader();
-
-  if (chipBtn) {
-    document.querySelectorAll('#view-reddit .chip[data-sub]').forEach(c => c.classList.remove('reddit-on'));
-    chipBtn.classList.add('reddit-on');
-  }
-
-  $('redditLoadingSub').textContent = cleanSub;
-  $('redditLoading').classList.remove('hidden');
-  $('redditList').innerHTML = '';
-  setLed('busy');
-
-  try {
-    const json = await fetchJsonSmart(`https://www.reddit.com/r/${encodeURIComponent(cleanSub)}/${state.redditSort}.json?limit=25&raw_json=1`);
-    const posts = (json?.data?.children || []).map(c => c.data).filter(p => !p.stickied);
-    state.redditPosts = posts;
-    renderRedditPosts(posts);
-    if (state.autoTranslateReddit) translateAllVisibleReddit();
-    setLed('');
-  } catch (err) {
-    setLed('err');
-    $('redditList').innerHTML = `<div class="card rounded-2xl p-5 text-center text-xs text-slate-400">Não foi possível carregar r/${escapeHtml(cleanSub)}.</div>`;
-  } finally {
-    $('redditLoading').classList.add('hidden');
-  }
-}
-
-async function searchReddit() {
-  const q = $('redditSearchInput').value.trim();
-  if (!q) return loadSubreddit('programming');
-  if (!q.includes(' ')) return loadSubreddit(q);
-  $('redditLoadingSub').textContent = 'busca';
-  $('redditLoading').classList.remove('hidden');
-  $('redditList').innerHTML = '';
-  try {
-    const json = await fetchJsonSmart(`https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=${state.redditSort}&limit=25&raw_json=1`);
-    state.redditPosts = (json?.data?.children || []).map(c => c.data);
-    renderRedditPosts(state.redditPosts);
-  } catch (_) {
-    toast('Erro na busca', 'err');
-  } finally {
-    $('redditLoading').classList.add('hidden');
-  }
-}
-
-function getRedditMediaInfo(p) {
-  // 1. Vídeo nativo do Reddit (v.redd.it)
-  const videoUrl = p.secure_media?.reddit_video?.fallback_url || p.media?.reddit_video?.fallback_url || p.preview?.reddit_video_preview?.fallback_url;
-  if (videoUrl) {
-    return { type: 'video', url: videoUrl.replace(/&amp;/g, '&'), poster: p.preview?.images?.[0]?.source?.url || p.thumbnail };
-  }
-  // 2. Imagem direta ou preview HD
-  const previewImg = p.preview?.images?.[0]?.source?.url;
-  if (p.post_hint === 'image' || /\.(jpg|jpeg|png|gif|webp)$/i.test(p.url || '')) {
-    return { type: 'image', url: (previewImg || p.url).replace(/&amp;/g, '&') };
-  }
-  if (previewImg && previewImg.startsWith('http')) {
-    return { type: 'image', url: previewImg.replace(/&amp;/g, '&') };
-  }
-  return null;
-}
-
-function renderRedditPosts(posts) {
-  const list = $('redditList');
-  list.innerHTML = '';
-  posts.forEach((p, idx) => {
-    const media = getRedditMediaInfo(p);
-    const postUrl = 'https://www.reddit.com' + p.permalink;
-    const card = document.createElement('div');
-    card.className = 'card rounded-2xl p-4 fade space-y-2.5';
-
-    let mediaHtml = '';
-    if (media?.type === 'video') {
-      mediaHtml = `
-        <div class="relative rounded-xl overflow-hidden bg-black border border-white/10">
-          <video src="${escapeHtml(media.url)}" controls playsinline preload="metadata" class="w-full max-h-72 object-contain"></video>
-        </div>`;
-    } else if (media?.type === 'image') {
-      mediaHtml = `
-        <div class="relative rounded-xl overflow-hidden bg-black/40 border border-white/10">
-          <img src="${escapeHtml(media.url)}" loading="lazy" class="w-full max-h-72 object-cover" alt="">
-        </div>`;
-    }
-
-    card.innerHTML = `
-      <div class="flex items-center justify-between text-[11px] mono text-slate-400">
-        <span class="text-[#ff8a65] font-semibold">r/${escapeHtml(p.subreddit)} · u/${escapeHtml(p.author)}</span>
-        <span>▲ ${fmtStars(p.ups)} · 💬 ${p.num_comments}</span>
-      </div>
-      <div id="r-title-${idx}" onclick="openRedditPostModal(${idx})" class="text-[14.5px] font-bold text-white leading-snug cursor-pointer">${escapeHtml(p.title)}</div>
-      ${p.selftext ? `<p id="r-body-${idx}" onclick="openRedditPostModal(${idx})" class="text-xs text-slate-300 line-clamp-3 leading-relaxed cursor-pointer">${escapeHtml(p.selftext)}</p>` : ''}
-      ${mediaHtml}
-      <div class="flex flex-wrap items-center gap-1.5 pt-1">
-        <button onclick="openRedditPostModal(${idx})" class="text-[11px] font-semibold text-white bg-white/10 px-2.5 py-1.5 rounded-lg btn">
-          💬 Comentários (${p.num_comments})
-        </button>
-        ${media ? `<button onclick="directDownloadMedia('${escapeHtml(media.url)}', 'reddit-${p.id}.${media.type === 'video' ? 'mp4' : 'jpg'}')" class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 rounded-lg btn">
-          ⬇ Baixar ${media.type === 'video' ? 'Vídeo' : 'Imagem'}
-        </button>` : ''}
-        <button onclick="translateSingleReddit(${idx})" class="text-[11px] font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1.5 rounded-lg btn">
-          🌐 Traduzir
-        </button>
-        <button onclick="saveBookmark({source:'Reddit', title:${JSON.stringify(p.title)}, url:'${escapeHtml(postUrl)}', mediaUrl:'${media ? escapeHtml(media.url) : ''}'})" class="text-[11px] text-slate-300 bg-white/5 px-2 py-1.5 rounded-lg btn ml-auto">
-          🔖
-        </button>
-      </div>
-    `;
-    list.appendChild(card);
-  });
-}
-
-async function translateSingleReddit(idx) {
-  const p = state.redditPosts[idx];
-  if (!p) return;
-  toast('Traduzindo...');
-  const tEl = $(`r-title-${idx}`), bEl = $(`r-body-${idx}`);
-  if (tEl) tEl.textContent = await translateToPt(p.title);
-  if (bEl && p.selftext) bEl.textContent = await translateToPt(p.selftext.slice(0, 450));
-}
-
-async function translateAllVisibleReddit() {
-  for (let i = 0; i < Math.min(state.redditPosts.length, 10); i++) {
-    await translateSingleReddit(i);
-  }
-}
-
-async function openRedditPostModal(idx) {
-  const p = state.redditPosts[idx];
-  if (!p) return;
-  state.activeRedditPost = p;
-  $('rModalSub').textContent = `r/${p.subreddit} · u/${p.author}`;
-  const media = getRedditMediaInfo(p);
-
-  $('rModalBody').innerHTML = `
-    <h3 id="rm-title" class="text-base font-bold text-white leading-snug">${escapeHtml(p.title)}</h3>
-    ${p.selftext ? `<div id="rm-text" class="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed bg-white/[0.03] p-3 rounded-xl border border-white/10">${escapeHtml(p.selftext)}</div>` : ''}
-    ${media?.type === 'video' ? `<video src="${escapeHtml(media.url)}" controls autoplay playsinline class="w-full rounded-xl max-h-80 bg-black"></video>` : ''}
-    ${media?.type === 'image' ? `<img src="${escapeHtml(media.url)}" class="w-full rounded-xl">` : ''}
-    ${media ? `<button onclick="directDownloadMedia('${escapeHtml(media.url)}', 'reddit-${p.id}.${media.type === 'video' ? 'mp4' : 'jpg'}')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs btn">⬇ Baixar ${media.type === 'video' ? 'Vídeo MP4' : 'Imagem HD'}</button>` : ''}
-    <div class="pt-2 border-t border-white/10">
-      <div class="text-xs font-bold text-slate-400 mb-2">💬 Principais Comentários</div>
-      <div id="rm-comments" class="space-y-2.5 text-xs text-slate-300">Carregando comentários...</div>
-    </div>
-  `;
-  $('redditPostModal').classList.remove('hidden');
-
-  try {
-    const resp = await fetch(`https://www.reddit.com${p.permalink}.json?limit=15&raw_json=1`);
-    const json = await resp.json();
-    const comments = (json?.[1]?.data?.children || []).map(c => c.data).filter(c => c.body);
-    $('rm-comments').innerHTML = comments.length
-      ? comments.map(c => `
-        <div class="p-3 rounded-xl bg-[#090c10] border border-white/10 space-y-1">
-          <div class="text-[10.5px] mono text-amber-400">u/${escapeHtml(c.author)} · ▲ ${c.score}</div>
-          <div class="rm-comment-body leading-relaxed whitespace-pre-wrap">${escapeHtml(c.body)}</div>
-        </div>
-      `).join('')
-      : '<div class="text-slate-400">Sem comentários ainda.</div>';
-  } catch (_) {
-    $('rm-comments').innerHTML = '<div class="text-slate-400">Não foi possível carregar os comentários.</div>';
-  }
-}
-
-async function translateRedditModal() {
-  if (!state.activeRedditPost) return;
-  toast('Traduzindo post e comentários...');
-  const tEl = $('rm-title'), bEl = $('rm-text');
-  if (tEl) tEl.textContent = await translateToPt(state.activeRedditPost.title);
-  if (bEl && state.activeRedditPost.selftext) bEl.textContent = await translateToPt(state.activeRedditPost.selftext.slice(0, 900));
-  const cEls = document.querySelectorAll('.rm-comment-body');
-  for (let i = 0; i < Math.min(cEls.length, 6); i++) {
-    cEls[i].textContent = await translateToPt(cEls[i].textContent.slice(0, 400));
-  }
-  toast('Traduzido!', 'ok');
-}
-
-function closeRedditModal() { $('redditPostModal').classList.add('hidden'); }
-
-/* ============================================================
-   X (TWITTER) MEDIA DOWNLOADER + LEITOR + COMPOSITOR
-   ============================================================ */
-async function pasteXUrl() {
-  try {
-    const text = await navigator.clipboard.readText();
-    $('xUrlInput').value = text;
-    extractXPost();
-  } catch (_) {
-    toast('Cole o link manualmente no campo acima', 'info');
-  }
-}
-
-async function extractXPost() {
-  const rawUrl = ($('xUrlInput').value || '').trim();
-  const match = rawUrl.match(/(?:x\.com|twitter\.com)\/([^/]+)\/status\/(\d+)/i);
-  if (!match) {
-    return toast('Cole um link válido de post do X (ex: x.com/user/status/123...)', 'err');
-  }
-
-  const user = match[1];
-  const tweetId = match[2];
-  const btn = $('btnExtractX');
-  const box = $('xExtractedBox');
-  btn.disabled = true;
-  btn.textContent = '⏳ Extraindo vídeo e dados do post...';
-  setLed('busy');
-
-  try {
-    // Usa API pública FxTwitter / VxTwitter para extrair vídeo MP4 HD, imagens e texto completo sem CORS/auth
-    const apiResp = await fetch(`https://api.fxtwitter.com/${encodeURIComponent(user)}/status/${tweetId}`);
-    if (!apiResp.ok) throw new Error('Post privado ou indisponível');
-    const data = await apiResp.json();
-    const tweet = data?.tweet;
-    if (!tweet) throw new Error('Não foi possível ler o tweet');
-
-    const videos = tweet.media?.videos || [];
-    const photos = tweet.media?.photos || [];
-    const bestVideo = videos[0]?.url || '';
-
-    let mediaHtml = '';
-    if (bestVideo) {
-      mediaHtml += `
-        <div class="space-y-2">
-          <video src="${escapeHtml(bestVideo)}" controls playsinline poster="${escapeHtml(videos[0]?.thumbnail_url || '')}" class="w-full rounded-xl max-h-72 bg-black border border-white/10"></video>
-          <button onclick="directDownloadMedia('${escapeHtml(bestVideo)}', 'x-${user}-${tweetId}.mp4')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs btn">
-            ⬇ Baixar Vídeo MP4 (Qualidade Máxima)
-          </button>
-        </div>`;
-    }
-    if (photos.length) {
-      mediaHtml += photos.map((ph, i) => `
-        <div class="space-y-1.5">
-          <img src="${escapeHtml(ph.url)}" class="w-full rounded-xl border border-white/10">
-          <button onclick="directDownloadMedia('${escapeHtml(ph.url)}', 'x-${user}-${tweetId}-${i+1}.jpg')" class="w-full py-2 rounded-xl bg-white/10 text-emerald-400 font-semibold text-xs btn">
-            ⬇ Baixar Imagem ${i+1}
-          </button>
-        </div>
-      `).join('');
-    }
-
-    box.innerHTML = `
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <img src="${escapeHtml(tweet.author?.avatar_url || '')}" class="w-8 h-8 rounded-full">
-          <div>
-            <div class="text-xs font-bold text-white">${escapeHtml(tweet.author?.name || user)}</div>
-            <div class="text-[10.5px] mono text-slate-400">@${escapeHtml(tweet.author?.screen_name || user)}</div>
-          </div>
-        </div>
-        <button onclick="saveBookmark({source:'X', title:${JSON.stringify((tweet.text || 'Post do X').slice(0,100))}, url:'${escapeHtml(rawUrl)}', mediaUrl:'${escapeHtml(bestVideo || photos[0]?.url || '')}'})" class="text-xs px-2.5 py-1 rounded-lg bg-white/10 text-amber-400 btn">
-          🔖 Salvar
-        </button>
-      </div>
-      <p id="xExtractedText" class="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">${escapeHtml(tweet.text || '')}</p>
-      <div class="flex items-center gap-3 text-[11px] mono text-slate-400">
-        <span>❤️ ${fmtStars(tweet.likes)}</span>
-        <span>🔁 ${fmtStars(tweet.retweets)}</span>
-        <span>💬 ${fmtStars(tweet.replies)}</span>
-        <button onclick="translateExtractedX()" class="text-amber-400 underline ml-auto">🌐 Traduzir PT-BR</button>
-      </div>
-      ${mediaHtml || '<div class="text-[11px] text-slate-400 italic">Este post contém apenas texto (sem vídeo ou imagem anexada).</div>'}
-    `;
-    box.classList.remove('hidden');
-    toast('Post extraído com sucesso!', 'ok');
-    setLed('ok');
-  } catch (err) {
-    setLed('err');
-    toast(err.message || 'Falha ao extrair post do X', 'err');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = '⚡ Extrair Mídia e Carregar Post';
-  }
-}
-
-async function translateExtractedX() {
-  const el = $('xExtractedText');
-  if (!el) return;
-  toast('Traduzindo...');
-  el.textContent = await translateToPt(el.textContent);
-}
-
-function updateXCounter() {
-  const len = ($('xComposeText').value || '').length;
-  $('xCharCount').textContent = `${len} / 280`;
-}
-
-async function translateXCompose() {
-  const ta = $('xComposeText');
-  if (!ta.value.trim()) return toast('Escreva o texto primeiro', 'err');
-  toast('Traduzindo para inglês...');
-  const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(ta.value) + '&langpair=pt|en';
-  try {
-    const r = await fetch(url);
-    const d = await r.json();
-    if (d?.responseData?.translatedText) {
-      ta.value = d.responseData.translatedText;
-      updateXCounter();
-      toast('Traduzido para inglês!', 'ok');
-    }
-  } catch (_) { toast('Falha na tradução', 'err'); }
-}
-
-function publishToX() {
-  const text = ($('xComposeText').value || '').trim();
-  if (!text) return toast('Escreva algo para postar', 'err');
-  window.open('https://x.com/intent/tweet?text=' + encodeURIComponent(text), '_blank');
-  $('xComposeText').value = '';
-  updateXCounter();
-}
-
-function openXSearch() {
-  let q = ($('xQueryInput').value || '').trim();
-  if (!q) return toast('Digite uma busca ou @perfil', 'err');
-  if (q.startsWith('@') && !q.includes(' ')) {
-    window.open('https://x.com/' + encodeURIComponent(q.slice(1)), '_blank');
-    return;
-  }
-  if ($('xFilterVideo')?.checked) q += ' filter:native_video';
-  if ($('xFilterImages')?.checked) q += ' filter:images';
-  window.open('https://x.com/search?q=' + encodeURIComponent(q) + '&src=typed_query&f=live', '_blank');
-}
-
-function renderXFeedChips() {
-  const box = $('xFeedChips');
-  if (!box) return;
-  const all = `<button class="chip x-on" onclick="loadXFeed()">Para você</button>`;
-  box.innerHTML = all + state.xProfiles.map(p =>
-    `<button class="chip" onclick="loadXFeed('${escapeHtml(p)}', this)">@${escapeHtml(p)}</button>`
-  ).join('');
-}
-
-async function tweetsOf(handle) {
-  const url = 'https://syndication.twitter.com/srv/timeline-profile/screen-name/' + encodeURIComponent(handle);
-  const html = await fetchTextSmart(url);
-  const m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
-  if (!m) return [];
-  let data;
-  try { data = JSON.parse(m[1]); } catch (_) { return []; }
-  const tweets = [];
-  const seen = new Set();
-  (function walk(o) {
-    if (!o || tweets.length >= 8) return;
-    if (Array.isArray(o)) { o.forEach(walk); return; }
-    if (typeof o !== 'object') return;
-    if (typeof o.full_text === 'string' && (o.id_str || o.id)) {
-      const id = String(o.id_str || o.id);
-      if (!seen.has(id)) {
-        seen.add(id);
-        const author = (o.user && o.user.screen_name) || handle;
-        tweets.push({
-          id,
-          handle: author,
-          text: o.full_text,
-          likes: o.favorite_count || 0,
-          url: 'https://x.com/' + author + '/status/' + id
-        });
-      }
-    }
-    Object.keys(o).forEach(k => walk(o[k]));
-  })(data);
-  return tweets.filter(t => !t.handle || t.handle.toLowerCase() === String(handle).toLowerCase()).slice(0, 5);
-}
-
-async function loadXFeed(onlyHandle, chipBtn) {
-  renderXFeedChips();
-  if (chipBtn) {
-    document.querySelectorAll('#xFeedChips .chip').forEach(c => c.classList.remove('x-on'));
-    chipBtn.classList.add('x-on');
-  }
-  const handles = onlyHandle ? [onlyHandle] : state.xProfiles.slice(0, 5);
-  const list = $('xFeedList');
-  const loading = $('xFeedLoading');
-  if (!list) return;
-  list.innerHTML = '';
-  if (loading) loading.classList.remove('hidden');
-  setLed('busy');
-  let any = false;
-  for (const handle of handles) {
-    try {
-      const tweets = await tweetsOf(handle);
-      if (!tweets.length) continue;
-      any = true;
-      const block = document.createElement('div');
-      block.className = 'space-y-2';
-      block.innerHTML = `<div class="text-[12px] font-bold text-sky-300">@${escapeHtml(handle)}</div>` +
-        tweets.map(t => `
-          <div class="rounded-xl bg-[#090c10] border border-white/10 p-3 space-y-2">
-            <p class="text-[13px] text-slate-100 leading-snug whitespace-pre-wrap">${escapeHtml(t.text)}</p>
-            <div class="flex gap-2 items-center">
-              <span class="text-[11px] text-slate-500">♥ ${fmtStars(t.likes)}</span>
-              <button type="button" class="text-[11px] font-semibold text-white bg-[#1d9bf0] px-2.5 py-1.5 rounded-lg btn" data-url="${escapeHtml(t.url)}">Ver mídia</button>
-              <button type="button" class="text-[11px] text-slate-300 bg-white/5 px-2.5 py-1.5 rounded-lg btn" onclick="window.open('${escapeHtml(t.url)}','_blank')">Abrir no X</button>
-            </div>
-          </div>`).join('');
-      block.querySelectorAll('[data-url]').forEach(btn => {
-        btn.onclick = () => {
-          $('xUrlInput').value = btn.getAttribute('data-url');
-          extractXPost();
-          $('xExtractedBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        };
-      });
-      list.appendChild(block);
-    } catch (_) {}
-  }
-  if (loading) loading.classList.add('hidden');
-  state.xFeedLoaded = true;
-  if (!any) {
-    list.innerHTML = `<div class="text-xs text-slate-400 leading-relaxed">Não consegui puxar o feed agora. Os perfis continuam nos botões abaixo, e colar o link do post ainda baixa o vídeo.</div>`;
-    setLed('err');
-  } else {
-    setLed('');
-  }
-}
-
-function renderXProfiles() {
-  const box = $('xProfilesChips');
-  if (!box) return;
-  box.innerHTML = state.xProfiles.map((p, idx) => `
-    <div class="inline-flex items-center bg-white/5 border border-white/10 rounded-full pl-3 pr-1.5 py-1 text-xs text-sky-300">
-      <button onclick="loadXFeed('${escapeHtml(p)}')" class="font-medium mr-1.5">@${escapeHtml(p)}</button>
-      <button onclick="removeXProfile(${idx})" class="text-slate-500 hover:text-rose-400 px-1">×</button>
-    </div>
-  `).join('');
-}
-
-function addCustomXProfile() {
-  const handle = prompt('Digite o @ do perfil do X (sem @):');
-  if (!handle) return;
-  const clean = handle.replace(/^@/, '').trim();
-  if (!clean) return;
-  state.xProfiles.push(clean);
-  localStorage.setItem(STORAGE_X_PROFILES, JSON.stringify(state.xProfiles));
-  renderXProfiles();
-  renderXFeedChips();
-}
-
-function removeXProfile(idx) {
-  state.xProfiles.splice(idx, 1);
-  localStorage.setItem(STORAGE_X_PROFILES, JSON.stringify(state.xProfiles));
-  renderXProfiles();
-  renderXFeedChips();
-}
-
-/* ============================================================
    TRADUTOR UNIVERSAL
    ============================================================ */
 async function translateToPt(text) {
@@ -2436,8 +1743,6 @@ window.addEventListener('beforeinstallprompt', (e) => {
    INIT
    ============================================================ */
 updateTokenUI();
-renderXProfiles();
-renderXFeedChips();
 if (state.token) {
   loadRepos();
 } else {
